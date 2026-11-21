@@ -1,16 +1,17 @@
 import type { DrawingContent, DrawingId, DrawingMeta } from "../domain/drawing";
-import type { DrawingRepository } from "./DrawingRepository";
+import type { FolderId, FolderMeta } from "../domain/folder";
+import type { LibraryRepository } from "./LibraryRepository";
 
 type Listener = () => void;
 
-export interface ObservableDrawingRepository extends DrawingRepository {
+export interface ObservableLibraryRepository extends LibraryRepository {
   subscribe(listener: Listener): () => void;
 }
 
-export class ChangeNotifyingRepository implements ObservableDrawingRepository {
+export class ChangeNotifyingRepository implements ObservableLibraryRepository {
   private readonly listeners = new Set<Listener>();
 
-  constructor(private readonly inner: DrawingRepository) {}
+  constructor(private readonly inner: LibraryRepository) {}
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -29,8 +30,16 @@ export class ChangeNotifyingRepository implements ObservableDrawingRepository {
     return this.inner.getMeta(id);
   }
 
-  create(name?: string, content?: DrawingContent): Promise<DrawingMeta> {
-    return this.notify(this.inner.create(name, content));
+  listFolders(): Promise<FolderMeta[]> {
+    return this.inner.listFolders();
+  }
+
+  create(
+    name?: string,
+    content?: DrawingContent,
+    folderId?: FolderId | null,
+  ): Promise<DrawingMeta> {
+    return this.notify(this.inner.create(name, content, folderId));
   }
 
   saveContent(id: DrawingId, content: DrawingContent, thumbnail?: Blob): Promise<DrawingMeta> {
@@ -41,12 +50,32 @@ export class ChangeNotifyingRepository implements ObservableDrawingRepository {
     return this.notify(this.inner.rename(id, name));
   }
 
+  moveDrawing(id: DrawingId, folderId: FolderId | null): Promise<DrawingMeta> {
+    return this.notify(this.inner.moveDrawing(id, folderId));
+  }
+
   duplicate(id: DrawingId): Promise<DrawingMeta> {
     return this.notify(this.inner.duplicate(id));
   }
 
   delete(id: DrawingId): Promise<void> {
     return this.notify(this.inner.delete(id));
+  }
+
+  createFolder(name: string, parentId: FolderId | null): Promise<FolderMeta> {
+    return this.notify(this.inner.createFolder(name, parentId));
+  }
+
+  renameFolder(id: FolderId, name: string): Promise<FolderMeta> {
+    return this.notify(this.inner.renameFolder(id, name));
+  }
+
+  moveFolder(id: FolderId, parentId: FolderId | null): Promise<FolderMeta> {
+    return this.notify(this.inner.moveFolder(id, parentId));
+  }
+
+  deleteFolder(id: FolderId): Promise<void> {
+    return this.notify(this.inner.deleteFolder(id));
   }
 
   private async notify<T>(operation: Promise<T>): Promise<T> {

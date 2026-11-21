@@ -1,5 +1,6 @@
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
+import type { FolderId } from "./folder";
 
 export type DrawingId = string & { readonly __brand: "DrawingId" };
 
@@ -8,6 +9,7 @@ export const newDrawingId = (): DrawingId => crypto.randomUUID() as DrawingId;
 export interface DrawingMeta {
   id: DrawingId;
   name: string;
+  folderId: FolderId | null;
   createdAt: number;
   updatedAt: number;
   thumbnail: Blob | null;

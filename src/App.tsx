@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router";
 import { EditorPage } from "./features/editor/EditorPage";
+import { FolderPage } from "./features/folder/FolderPage";
 import { HomePage } from "./features/home/HomePage";
 import { AppShell } from "./shell/AppShell";
 
@@ -8,6 +9,7 @@ export function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
+        <Route path="f/:folderId" element={<FolderPage />} />
         <Route path="d/:drawingId" element={<EditorPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

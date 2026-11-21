@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DrawingId } from "../src/domain/drawing";
-import type { DrawingRepository } from "../src/storage/DrawingRepository";
+import type { FolderId } from "../src/domain/folder";
+import type { LibraryRepository } from "../src/storage/LibraryRepository";
 import { ChangeNotifyingRepository } from "../src/storage/ChangeNotifyingRepository";
 
 const ID = "d1" as DrawingId;
 
-const makeInner = (): DrawingRepository =>
+const makeInner = (): LibraryRepository =>
   ({
     list: vi.fn().mockResolvedValue([]),
     get: vi.fn().mockResolvedValue(null),
@@ -14,8 +15,14 @@ const makeInner = (): DrawingRepository =>
     saveContent: vi.fn().mockResolvedValue({ id: ID }),
     rename: vi.fn().mockResolvedValue({ id: ID }),
     duplicate: vi.fn().mockResolvedValue({ id: ID }),
+    moveDrawing: vi.fn().mockResolvedValue({ id: ID }),
     delete: vi.fn().mockResolvedValue(undefined),
-  }) as unknown as DrawingRepository;
+    listFolders: vi.fn().mockResolvedValue([]),
+    createFolder: vi.fn().mockResolvedValue({ id: "f1" }),
+    renameFolder: vi.fn().mockResolvedValue({ id: "f1" }),
+    moveFolder: vi.fn().mockResolvedValue({ id: "f1" }),
+    deleteFolder: vi.fn().mockResolvedValue(undefined),
+  }) as unknown as LibraryRepository;
 
 describe("ChangeNotifyingRepository", () => {
   it("notifies subscribers after every mutation", async () => {
@@ -28,8 +35,14 @@ describe("ChangeNotifyingRepository", () => {
     await repo.rename(ID, "x");
     await repo.duplicate(ID);
     await repo.delete(ID);
+    await repo.moveDrawing(ID, null);
+    const folderId = "f1" as FolderId;
+    await repo.createFolder("x", null);
+    await repo.renameFolder(folderId, "y");
+    await repo.moveFolder(folderId, null);
+    await repo.deleteFolder(folderId);
 
-    expect(listener).toHaveBeenCalledTimes(5);
+    expect(listener).toHaveBeenCalledTimes(10);
   });
 
   it("does not notify on reads or after unsubscribe", async () => {
@@ -40,6 +53,7 @@ describe("ChangeNotifyingRepository", () => {
     await repo.list();
     await repo.get(ID);
     await repo.getMeta(ID);
+    await repo.listFolders();
     expect(listener).not.toHaveBeenCalled();
 
     unsubscribe();

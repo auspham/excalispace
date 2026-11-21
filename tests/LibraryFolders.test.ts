@@ -1,0 +1,139 @@
+import { openDB } from "idb";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { FolderId } from "../src/domain/folder";
+import { LocalDrawingRepository } from "../src/storage/local/LocalDrawingRepository";
+import { type ManagerDatabase, openManagerDb } from "../src/storage/local/db";
+import { appState, filesOf, image } from "./helpers";
+
+vi.mock("@excalidraw/excalidraw", async () => (await import("./excalidrawMock")).excalidrawMock);
+
+let counter = 0;
+let dbName: string;
+let db: ManagerDatabase;
+let repo: LocalDrawingRepository;
+
+beforeEach(async () => {
+  dbName = `folders-db-${counter++}`;
+  db = await openManagerDb(dbName);
+  repo = new LocalDrawingRepository(db);
+});
+
+describe("folders", () => {
+  it("creates nested folders and lists them", async () => {
+    const parent = await repo.createFolder("Work", null);
+    const child = await repo.createFolder("Q1", parent.id);
+    const all = await repo.listFolders();
+    expect(all.map((f) => f.name).sort()).toEqual(["Q1", "Work"]);
+    expect(child.parentId).toBe(parent.id);
+  });
+
+  it("rejects a folder under a missing parent", async () => {
+    await expect(repo.createFolder("x", "missing" as FolderId)).rejects.toThrow(/does not exist/);
+  });
+
+  it("renames a folder", async () => {
+    const folder = await repo.createFolder("Old", null);
+    expect((await repo.renameFolder(folder.id, "New")).name).toBe("New");
+    expect((await repo.listFolders())[0]?.name).toBe("New");
+  });
+
+  it("creates a drawing inside a folder and moves it", async () => {
+    const a = await repo.createFolder("A", null);
+    const b = await repo.createFolder("B", null);
+    const drawing = await repo.create("d", undefined, a.id);
+    expect(drawing.folderId).toBe(a.id);
+
+    const moved = await repo.moveDrawing(drawing.id, b.id);
+    expect(moved.folderId).toBe(b.id);
+    expect((await repo.moveDrawing(drawing.id, null)).folderId).toBeNull();
+  });
+
+  it("does not bump updatedAt when moving a drawing", async () => {
+    const folder = await repo.createFolder("A", null);
+    const drawing = await repo.create("d");
+    const moved = await repo.moveDrawing(drawing.id, folder.id);
+    expect(moved.updatedAt).toBe(drawing.updatedAt);
+  });
+
+  it("rejects creating or moving a drawing into a missing folder", async () => {
+    const drawing = await repo.create("d");
+    await expect(repo.create("x", undefined, "nope" as FolderId)).rejects.toThrow(/does not exist/);
+    await expect(repo.moveDrawing(drawing.id, "nope" as FolderId)).rejects.toThrow(
+      /does not exist/,
+    );
+  });
+
+  it("keeps a drawing in its folder across saves, renames and duplicates", async () => {
+    const folder = await repo.createFolder("A", null);
+    const drawing = await repo.create("d", undefined, folder.id);
+    await repo.saveContent(drawing.id, { elements: [], appState: appState(), files: {} });
+    await repo.rename(drawing.id, "renamed");
+    const copy = await repo.duplicate(drawing.id);
+    expect((await repo.getMeta(drawing.id))?.folderId).toBe(folder.id);
+    expect(copy.folderId).toBe(folder.id);
+  });
+
+  it("moves a folder to another parent and to the root", async () => {
+    const a = await repo.createFolder("A", null);
+    const b = await repo.createFolder("B", null);
+    expect((await repo.moveFolder(b.id, a.id)).parentId).toBe(a.id);
+    expect((await repo.moveFolder(b.id, null)).parentId).toBeNull();
+  });
+
+  it("refuses to move a folder into itself or a descendant", async () => {
+    const a = await repo.createFolder("A", null);
+    const b = await repo.createFolder("B", a.id);
+    await expect(repo.moveFolder(a.id, a.id)).rejects.toThrow(/into itself/);
+    await expect(repo.moveFolder(a.id, b.id)).rejects.toThrow(/into itself/);
+    expect((await repo.listFolders()).find((f) => f.id === a.id)?.parentId).toBeNull();
+  });
+
+  it("cascades folder deletion to subfolders, drawings and their files", async () => {
+    const a = await repo.createFolder("A", null);
+    const b = await repo.createFolder("B", a.id);
+    const keep = await repo.create("keep");
+    const inA = await repo.create("inA", undefined, a.id);
+    const inB = await repo.create("inB", undefined, b.id);
+    await repo.saveContent(inB.id, {
+      elements: [image("e1", "f1")],
+      appState: appState(),
+      files: filesOf("f1"),
+    });
+
+    await repo.deleteFolder(a.id);
+
+    expect(await repo.listFolders()).toEqual([]);
+    expect((await repo.list()).map((d) => d.id)).toEqual([keep.id]);
+    expect(await repo.get(inA.id)).toBeNull();
+    expect(await db.getAllFromIndex("files", "by-drawing", inB.id)).toHaveLength(0);
+  });
+});
+
+describe("schema migration", () => {
+  it("backfills folderId on drawings created before folders existed", async () => {
+    const legacyName = `legacy-${counter++}`;
+    const legacy = await openDB(legacyName, 1, {
+      upgrade(database) {
+        const meta = database.createObjectStore("meta", { keyPath: "id" });
+        meta.createIndex("by-updatedAt", "updatedAt");
+        database.createObjectStore("scenes");
+        const files = database.createObjectStore("files", { keyPath: ["drawingId", "fileId"] });
+        files.createIndex("by-drawing", "drawingId");
+      },
+    });
+    await legacy.put("meta", {
+      id: "old-1",
+      name: "Old drawing",
+      createdAt: 1,
+      updatedAt: 1,
+      thumbnail: null,
+    });
+    legacy.close();
+
+    const migrated = await openManagerDb(legacyName);
+    const meta = await migrated.get("meta", "old-1" as never);
+    expect(meta?.name).toBe("Old drawing");
+    expect(meta?.folderId).toBeNull();
+    expect(await migrated.getAll("folders")).toEqual([]);
+  });
+});

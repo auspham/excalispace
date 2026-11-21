@@ -1,0 +1,133 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.5;
+  letter-spacing: -0.006em;
+  font-feature-settings: "cv11", "ss01", "calt";
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 1px;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.icon-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+
+.icon-button.small {
+  width: 26px;
+  height: 26px;
+}
+
+.icon-button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface);
+  border: 0;
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  transition:
+    box-shadow 0.15s,
+    transform 0.1s,
+    background 0.15s;
+}
+
+.button:hover {
+  box-shadow:
+    0 1px 2px rgba(24, 24, 27, 0.06),
+    0 0 0 1px var(--border-strong);
+}
+
+.button:active {
+  transform: translateY(0.5px);
+}
+
+.button.primary {
+  color: var(--accent-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, white), var(--accent));
+  box-shadow:
+    0 1px 2px rgba(24, 24, 27, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 1px color-mix(in srgb, var(--accent) 80%, black);
+}
+
+.button.primary:hover {
+  filter: brightness(1.06);
+}
+
+.inline-rename {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 7px;
+  font-weight: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 0;
+  border-radius: 6px;
+  outline: 0;
+  box-shadow:
+    0 0 0 1.5px var(--accent),
+    0 0 0 4px var(--accent-soft);
+}

@@ -1,16 +1,19 @@
 import "@excalidraw/excalidraw/index.css";
+import "@fontsource-variable/inter";
+import "@fontsource/instrument-serif";
+import "@fontsource/instrument-serif/400-italic.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App";
-import { DrawingsProvider } from "./features/drawings/DrawingsContext";
+import { LibraryProvider } from "./features/library/LibraryContext";
 import { ShellProvider } from "./shell/ShellContext";
 import { ThemeProvider } from "./shared/useTheme";
 import { ChangeNotifyingRepository } from "./storage/ChangeNotifyingRepository";
 import { LocalDrawingRepository } from "./storage/local/LocalDrawingRepository";
 import { openManagerDb } from "./storage/local/db";
 import { RepositoryProvider } from "./storage/RepositoryContext";
-import "./styles.css";
+import "./styles/index.css";
 
 const repository = new ChangeNotifyingRepository(new LocalDrawingRepository(await openManagerDb()));
 
@@ -19,11 +22,11 @@ createRoot(document.getElementById("root") as HTMLElement).render(
     <ThemeProvider>
       <RepositoryProvider repository={repository}>
         <BrowserRouter>
-          <DrawingsProvider repository={repository}>
+          <LibraryProvider repository={repository}>
             <ShellProvider>
               <App />
             </ShellProvider>
-          </DrawingsProvider>
+          </LibraryProvider>
         </BrowserRouter>
       </RepositoryProvider>
     </ThemeProvider>

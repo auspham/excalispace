@@ -4,7 +4,9 @@ import { Link, useParams } from "react-router";
 import type { DrawingContent, DrawingId, DrawingMeta } from "../../domain/drawing";
 import { useTheme } from "../../shared/useTheme";
 import { SidebarToggle } from "../../shell/SidebarToggle";
-import { useDrawings } from "../drawings/DrawingsContext";
+import { ChevronRight } from "lucide-react";
+import { pathTo } from "../../domain/folderTree";
+import { useLibrary } from "../library/LibraryContext";
 import { useRepository } from "../../storage/RepositoryContext";
 import { EditorMainMenu } from "./EditorMainMenu";
 import { SaveController } from "./SaveController";
@@ -57,9 +59,11 @@ interface EditorProps {
 
 function Editor({ initialMeta, content }: EditorProps) {
   const repository = useRepository();
-  const { drawings } = useDrawings();
+  const { drawings, folders } = useLibrary();
   const { theme, setTheme } = useTheme();
-  const name = drawings?.find((meta) => meta.id === initialMeta.id)?.name ?? initialMeta.name;
+  const current = drawings?.find((meta) => meta.id === initialMeta.id);
+  const name = current?.name ?? initialMeta.name;
+  const trail = pathTo(folders, current?.folderId ?? initialMeta.folderId);
 
   const [controller] = useState(
     () =>
@@ -121,9 +125,21 @@ function Editor({ initialMeta, content }: EditorProps) {
     <div className="editor">
       <header className="editor-bar">
         <SidebarToggle onlyWhenClosed />
-        <h1 className="editor-title" title={name}>
-          {name}
-        </h1>
+        <nav className="crumbs editor-crumbs" aria-label="Location">
+          <Link to="/">Home</Link>
+          {trail.map((folder) => (
+            <span key={folder.id} className="crumb-part">
+              <ChevronRight size={13} />
+              <Link to={`/f/${folder.id}`}>{folder.name}</Link>
+            </span>
+          ))}
+          <span className="crumb-part">
+            <ChevronRight size={13} />
+            <h1 className="editor-title" title={name}>
+              {name}
+            </h1>
+          </span>
+        </nav>
         <SaveStatusBadge status={status} onRetry={() => void controller.flush()} />
       </header>
       <div className="editor-canvas">

@@ -1,69 +1,155 @@
-import { useRef } from "react";
-import { NavLink } from "react-router";
-import { useDrawings } from "../features/drawings/DrawingsContext";
+import { FolderPlus, Home, Moon, SquarePen, Sun, Upload } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { NavLink, useMatch } from "react-router";
+import type { FolderId } from "../domain/folder";
+import { pathTo } from "../domain/folderTree";
+import { useImportPicker } from "../features/library/useImportPicker";
+import { useLibrary } from "../features/library/LibraryContext";
 import { useTheme } from "../shared/useTheme";
-import { HomeIcon, ImportIcon, MoonIcon, NewDrawingIcon, SunIcon } from "./icons";
 import { useShell } from "./ShellContext";
-import { SidebarItem } from "./SidebarItem";
 import { SidebarToggle } from "./SidebarToggle";
+import { TreeLevel, TreeStateContext } from "./SidebarTree";
+import { useFolderDropTarget } from "./useFolderDropTarget";
+
+const EXPANDED_STORAGE_KEY = "excalidraw-manager:expanded-folders";
+
+const readExpanded = (): FolderId[] => {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(EXPANDED_STORAGE_KEY) ?? "[]");
+    return Array.isArray(parsed)
+      ? (parsed.filter((id) => typeof id === "string") as FolderId[])
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeExpanded = (ids: ReadonlySet<FolderId>): void => {
+  try {
+    localStorage.setItem(EXPANDED_STORAGE_KEY, JSON.stringify([...ids]));
+  } catch {
+    return;
+  }
+};
 
 export function Sidebar() {
-  const { drawings, createDrawing, importFile, renameDrawing, duplicateDrawing, deleteDrawing } =
-    useDrawings();
+  const library = useLibrary();
   const { theme, toggleTheme } = useTheme();
   const { closeSidebarIfNarrow } = useShell();
-  const importRef = useRef<HTMLInputElement>(null);
+  const importer = useImportPicker();
+  const rootDrop = useFolderDropTarget(null);
+  const [stored, setStored] = useState<ReadonlySet<FolderId>>(() => new Set(readExpanded()));
+  const [renamingId, setRenamingId] = useState<string | null>(null);
 
-  const sorted = [...(drawings ?? [])].sort((a, b) => b.createdAt - a.createdAt);
+  const activeFolderId = useMatch("/f/:folderId")?.params.folderId as FolderId | undefined;
+  const activeDrawingId = useMatch("/d/:drawingId")?.params.drawingId;
+  const revealId =
+    activeFolderId ??
+    library.drawings?.find((meta) => meta.id === activeDrawingId)?.folderId ??
+    null;
+
+  const expanded = useMemo(() => {
+    const ids = new Set(stored);
+    for (const ancestor of pathTo(library.folders, revealId)) ids.add(ancestor.id);
+    return ids;
+  }, [stored, library.folders, revealId]);
+
+  const update = useCallback((change: (next: Set<FolderId>) => void) => {
+    setStored((current) => {
+      const next = new Set(current);
+      change(next);
+      writeExpanded(next);
+      return next;
+    });
+  }, []);
+
+  const tree = useMemo(
+    () => ({
+      expanded,
+      expand: (id: FolderId) => update((next) => next.add(id)),
+      toggle: (id: FolderId) =>
+        update((next) => {
+          if (expanded.has(id)) next.delete(id);
+          else next.add(id);
+        }),
+      renamingId,
+      startRename: setRenamingId,
+      stopRename: () => setRenamingId(null),
+      onNavigate: closeSidebarIfNarrow,
+    }),
+    [expanded, update, renamingId, closeSidebarIfNarrow],
+  );
+
+  const createFolder = async () => {
+    const created = await library.createFolder(null);
+    if (created) setRenamingId(created.id);
+  };
+
+  const hasContent = (library.drawings?.length ?? 0) + library.folders.length > 0;
 
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <span className="brand">Excalidraw</span>
-        <div className="sidebar-header-actions">
-          <button
-            type="button"
-            className="icon-button"
-            onClick={() => {
-              void createDrawing();
-              closeSidebarIfNarrow();
-            }}
-            aria-label="New drawing"
-            title="New drawing"
-          >
-            <NewDrawingIcon />
-          </button>
-          <SidebarToggle />
+        <div className="brand">
+          <span className="brand-mark">
+            <SquarePen size={14} strokeWidth={2} />
+          </span>
+          <span className="brand-name">Excalidraw</span>
         </div>
+        <SidebarToggle />
       </div>
 
-      <nav className="sidebar-nav">
+      <nav className="sidebar-nav" aria-label="Primary">
         <NavLink
           to="/"
           end
-          className={({ isActive }) => `sidebar-item${isActive ? " active" : ""}`}
+          className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
           onClick={closeSidebarIfNarrow}
         >
-          <HomeIcon size={16} />
-          <span className="sidebar-item-name">Home</span>
+          <Home size={16} strokeWidth={1.75} />
+          <span>Home</span>
         </NavLink>
       </nav>
 
-      <div className="sidebar-section-label">Drawings</div>
-      <div className="sidebar-list">
-        {drawings !== null && sorted.length === 0 && (
-          <p className="sidebar-empty">No drawings yet</p>
-        )}
-        {sorted.map((meta) => (
-          <SidebarItem
-            key={meta.id}
-            meta={meta}
-            onNavigate={closeSidebarIfNarrow}
-            onRename={(item, name) => void renameDrawing(item.id, name)}
-            onDuplicate={(item) => void duplicateDrawing(item.id)}
-            onDelete={(item) => void deleteDrawing(item)}
-          />
-        ))}
+      <div
+        className={`sidebar-section${rootDrop.isOver ? " drop-over" : ""}`}
+        {...rootDrop.handlers}
+      >
+        <div className="sidebar-section-header">
+          <span className="sidebar-section-label">Library</span>
+          <div className="sidebar-section-actions">
+            <button
+              type="button"
+              className="icon-button small"
+              onClick={() => {
+                void library.createDrawing(null);
+                closeSidebarIfNarrow();
+              }}
+              aria-label="New drawing"
+              title="New drawing"
+            >
+              <SquarePen size={15} strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              className="icon-button small"
+              onClick={() => void createFolder()}
+              aria-label="New folder"
+              title="New folder"
+            >
+              <FolderPlus size={15} strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+
+        <div className="tree" role="tree">
+          <TreeStateContext.Provider value={tree}>
+            <TreeLevel parentId={null} depth={0} />
+          </TreeStateContext.Provider>
+          {library.drawings !== null && !hasContent && (
+            <p className="sidebar-empty">Nothing here yet. Create a drawing or a folder.</p>
+          )}
+        </div>
       </div>
 
       <div className="sidebar-footer">
@@ -74,31 +160,22 @@ export function Sidebar() {
           aria-label="Toggle theme"
           title="Toggle theme"
         >
-          {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+          {theme === "dark" ? (
+            <Sun size={16} strokeWidth={1.75} />
+          ) : (
+            <Moon size={16} strokeWidth={1.75} />
+          )}
         </button>
         <button
           type="button"
           className="icon-button"
-          onClick={() => importRef.current?.click()}
+          onClick={importer.open}
           aria-label="Import .excalidraw file"
           title="Import .excalidraw file"
         >
-          <ImportIcon />
+          <Upload size={16} strokeWidth={1.75} />
         </button>
-        <input
-          ref={importRef}
-          type="file"
-          accept=".excalidraw,.json,application/json"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file)
-              void importFile(file).catch(() =>
-                window.alert("That file is not a valid Excalidraw drawing."),
-              );
-          }}
-        />
+        {importer.input}
       </div>
     </aside>
   );

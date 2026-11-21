@@ -1,107 +1,138 @@
-import { useMemo, useRef, useState } from "react";
-import { ClockIcon, ImportIcon, NewDrawingIcon, SearchIcon } from "../../shell/icons";
+import { Clock, FilePlus2, FolderPlus, Search, Upload } from "lucide-react";
+import { useMemo, useState } from "react";
+import { childFolders, pathTo } from "../../domain/folderTree";
 import { SidebarToggle } from "../../shell/SidebarToggle";
-import { useDrawings } from "../drawings/DrawingsContext";
-import { RecentCard } from "./RecentCard";
+import { DrawingCard } from "../library/DrawingCard";
+import { FolderCard } from "../library/FolderCard";
+import { useLibrary } from "../library/LibraryContext";
+import { useImportPicker } from "../library/useImportPicker";
 
-const RECENT_LIMIT = 12;
+const RECENT_LIMIT = 8;
+
+const greeting = (hour: number): string =>
+  hour < 5
+    ? "Working late"
+    : hour < 12
+      ? "Good morning"
+      : hour < 18
+        ? "Good afternoon"
+        : "Good evening";
 
 export function HomePage() {
-  const { drawings, createDrawing, importFile } = useDrawings();
+  const { drawings, folders, createDrawing, createFolder } = useLibrary();
+  const importer = useImportPicker();
   const [query, setQuery] = useState("");
-  const importRef = useRef<HTMLInputElement>(null);
 
   const recent = useMemo(
     () => [...(drawings ?? [])].sort((a, b) => b.updatedAt - a.updatedAt),
     [drawings],
   );
   const needle = query.trim().toLowerCase();
-  const matches = useMemo(
-    () => recent.filter((meta) => meta.name.toLowerCase().includes(needle)),
-    [recent, needle],
+  const drawingMatches = useMemo(
+    () =>
+      recent.filter((meta) => {
+        const location = pathTo(folders, meta.folderId)
+          .map((folder) => folder.name)
+          .join(" ");
+        return `${meta.name} ${location}`.toLowerCase().includes(needle);
+      }),
+    [recent, folders, needle],
   );
+  const folderMatches = useMemo(
+    () => folders.filter((folder) => folder.name.toLowerCase().includes(needle)),
+    [folders, needle],
+  );
+  const isEmpty = drawings !== null && drawings.length === 0 && folders.length === 0;
 
   return (
-    <div className="home">
-      <div className="home-bar">
+    <div className="page">
+      <div className="page-bar">
         <SidebarToggle onlyWhenClosed />
       </div>
-      <div className="home-content">
-        <h1 className="home-title">Welcome to Excalidraw</h1>
-        <label className="search-pill">
-          <SearchIcon size={16} />
-          <input
-            type="search"
-            placeholder="Search drawings"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
+      <div className="page-content">
+        <header className="hero">
+          <h1 className="hero-title">{greeting(new Date().getHours())}</h1>
+          <p className="hero-subtitle">
+            {isEmpty ? "Start your first drawing." : "Pick up where you left off."}
+          </p>
+          <label className="search">
+            <Search size={17} strokeWidth={1.75} />
+            <input
+              type="search"
+              placeholder="Search drawings and folders"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <div className="hero-actions">
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => void createDrawing(null)}
+            >
+              <FilePlus2 size={16} strokeWidth={1.75} /> New drawing
+            </button>
+            <button type="button" className="button" onClick={() => void createFolder(null)}>
+              <FolderPlus size={16} strokeWidth={1.75} /> New folder
+            </button>
+            <button type="button" className="button" onClick={importer.open}>
+              <Upload size={16} strokeWidth={1.75} /> Import
+            </button>
+            {importer.input}
+          </div>
+        </header>
 
         {needle ? (
-          <section className="home-section">
-            <h2 className="home-section-title">
-              <SearchIcon size={15} /> Results
-            </h2>
-            {matches.length === 0 ? (
-              <p className="home-muted">No drawings match "{query}".</p>
-            ) : (
-              <div className="recent-grid">
-                {matches.map((meta) => (
-                  <RecentCard key={meta.id} meta={meta} />
-                ))}
-              </div>
-            )}
-          </section>
-        ) : (
           <>
-            {recent.length > 0 && (
-              <section className="home-section">
-                <h2 className="home-section-title">
-                  <ClockIcon size={15} /> Recently visited
-                </h2>
-                <div className="recent-row">
-                  {recent.slice(0, RECENT_LIMIT).map((meta) => (
-                    <RecentCard key={meta.id} meta={meta} />
+            {folderMatches.length > 0 && (
+              <section className="section">
+                <h2 className="section-title">Folders</h2>
+                <div className="grid folders">
+                  {folderMatches.map((folder) => (
+                    <FolderCard key={folder.id} folder={folder} />
                   ))}
                 </div>
               </section>
             )}
-            <section className="home-section">
-              <h2 className="home-section-title">Get started</h2>
-              <div className="tile-row">
-                <button type="button" className="tile" onClick={() => void createDrawing()}>
-                  <span className="tile-icon">
-                    <NewDrawingIcon size={30} />
-                  </span>
-                  <span className="tile-title">New drawing</span>
-                  <span className="tile-text">Start with a blank canvas.</span>
-                </button>
-                <button type="button" className="tile" onClick={() => importRef.current?.click()}>
-                  <span className="tile-icon">
-                    <ImportIcon size={30} />
-                  </span>
-                  <span className="tile-title">Import</span>
-                  <span className="tile-text">Open an existing .excalidraw file.</span>
-                </button>
-              </div>
+            <section className="section">
+              <h2 className="section-title">Drawings</h2>
+              {drawingMatches.length === 0 ? (
+                <p className="muted">No drawings match "{query}".</p>
+              ) : (
+                <div className="grid">
+                  {drawingMatches.map((meta) => (
+                    <DrawingCard key={meta.id} meta={meta} showLocation />
+                  ))}
+                </div>
+              )}
             </section>
           </>
+        ) : (
+          <>
+            {recent.length > 0 && (
+              <section className="section">
+                <h2 className="section-title">
+                  <Clock size={14} strokeWidth={1.75} /> Recent
+                </h2>
+                <div className="grid">
+                  {recent.slice(0, RECENT_LIMIT).map((meta) => (
+                    <DrawingCard key={meta.id} meta={meta} showLocation />
+                  ))}
+                </div>
+              </section>
+            )}
+            {childFolders(folders, null).length > 0 && (
+              <section className="section">
+                <h2 className="section-title">Folders</h2>
+                <div className="grid folders">
+                  {childFolders(folders, null).map((folder) => (
+                    <FolderCard key={folder.id} folder={folder} />
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
         )}
-        <input
-          ref={importRef}
-          type="file"
-          accept=".excalidraw,.json,application/json"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file)
-              void importFile(file).catch(() =>
-                window.alert("That file is not a valid Excalidraw drawing."),
-              );
-          }}
-        />
       </div>
     </div>
   );

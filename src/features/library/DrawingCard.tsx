@@ -1,0 +1,85 @@
+import { MoreHorizontal } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router";
+import type { DrawingMeta } from "../../domain/drawing";
+import { pathTo } from "../../domain/folderTree";
+import { InlineRename } from "../../shared/InlineRename";
+import { Menu, type MenuPosition } from "../../shared/Menu";
+import { Thumbnail } from "../../shared/Thumbnail";
+import { formatRelativeTime } from "../../shared/time";
+import { useDragSource } from "../../shell/useDragSource";
+import { useLibrary } from "./LibraryContext";
+import { drawingMenuEntries } from "./menuEntries";
+
+export function DrawingCard({
+  meta,
+  showLocation = false,
+}: {
+  meta: DrawingMeta;
+  showLocation?: boolean;
+}) {
+  const library = useLibrary();
+  const [menuAt, setMenuAt] = useState<MenuPosition | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const dragSource = useDragSource({ kind: "drawing", id: meta.id });
+  const location = pathTo(library.folders, meta.folderId)
+    .map((folder) => folder.name)
+    .join(" / ");
+
+  return (
+    <article
+      className="card"
+      onContextMenu={(event) => {
+        event.preventDefault();
+        setMenuAt({ x: event.clientX, y: event.clientY });
+      }}
+      {...dragSource}
+    >
+      <Link
+        to={`/d/${meta.id}`}
+        className="card-preview"
+        aria-label={`Open ${meta.name}`}
+        draggable={false}
+      >
+        <Thumbnail blob={meta.thumbnail} />
+      </Link>
+      <button
+        type="button"
+        className="card-more"
+        aria-label={`Actions for ${meta.name}`}
+        onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          setMenuAt({ x: rect.left, y: rect.bottom + 4 });
+        }}
+      >
+        <MoreHorizontal size={16} />
+      </button>
+      <div className="card-footer">
+        {renaming ? (
+          <InlineRename
+            initial={meta.name}
+            onDone={(name) => {
+              setRenaming(false);
+              if (name) void library.renameDrawing(meta.id, name);
+            }}
+          />
+        ) : (
+          <Link to={`/d/${meta.id}`} className="card-name" title={meta.name} draggable={false}>
+            {meta.name}
+          </Link>
+        )}
+        <span className="card-meta">
+          {showLocation && location ? `${location} · ` : ""}
+          {formatRelativeTime(meta.updatedAt)}
+        </span>
+      </div>
+      {menuAt && (
+        <Menu
+          position={menuAt}
+          onClose={() => setMenuAt(null)}
+          entries={drawingMenuEntries(meta, library, () => setRenaming(true))}
+        />
+      )}
+    </article>
+  );
+}
