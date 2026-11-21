@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useState } from "react";
 import { THEME_STORAGE_KEY } from "./constants";
 
 export type Theme = "light" | "dark";
@@ -23,7 +23,15 @@ const writeStoredTheme = (theme: Theme): void => {
   }
 };
 
-export function useTheme(): [Theme, (theme: Theme) => void] {
+interface ThemeValue {
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
+  toggleTheme: () => void;
+}
+
+const ThemeContext = createContext<ThemeValue | null>(null);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => readStoredTheme() ?? systemTheme());
 
   useEffect(() => {
@@ -35,5 +43,20 @@ export function useTheme(): [Theme, (theme: Theme) => void] {
     setThemeState(next);
   }, []);
 
-  return [theme, setTheme];
+  const toggleTheme = useCallback(
+    () => setTheme(theme === "dark" ? "light" : "dark"),
+    [theme, setTheme],
+  );
+
+  return (
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
+
+export function useTheme(): ThemeValue {
+  const value = useContext(ThemeContext);
+  if (!value) throw new Error("useTheme must be used inside a ThemeProvider");
+  return value;
 }

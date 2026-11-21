@@ -104,10 +104,14 @@ export class LocalDrawingRepository implements DrawingRepository {
   }
 
   async rename(id: DrawingId, name: string): Promise<DrawingMeta> {
-    const existing = await this.db.get("meta", id);
-    if (!existing) throw new Error(`Drawing ${id} does not exist`);
+    const tx = this.db.transaction("meta", "readwrite");
+    const existing = await tx.store.get(id);
+    if (!existing) {
+      await tx.done;
+      throw new Error(`Drawing ${id} does not exist`);
+    }
     const updated: DrawingMeta = { ...existing, name, updatedAt: Date.now() };
-    await this.db.put("meta", updated);
+    await Promise.all([tx.store.put(updated), tx.done]);
     return updated;
   }
 

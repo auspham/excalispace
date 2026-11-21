@@ -1,8 +1,10 @@
 import { Excalidraw, WelcomeScreen } from "@excalidraw/excalidraw";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import type { DrawingContent, DrawingId, DrawingMeta } from "../../domain/drawing";
 import { useTheme } from "../../shared/useTheme";
+import { SidebarToggle } from "../../shell/SidebarToggle";
+import { useDrawings } from "../drawings/DrawingsContext";
 import { useRepository } from "../../storage/RepositoryContext";
 import { EditorMainMenu } from "./EditorMainMenu";
 import { SaveController } from "./SaveController";
@@ -41,7 +43,7 @@ function DrawingLoader({ drawingId }: { drawingId: DrawingId }) {
     return (
       <div className="editor-message">
         <p>This drawing does not exist.</p>
-        <Link to="/">Back to all drawings</Link>
+        <Link to="/">Back to home</Link>
       </div>
     );
   }
@@ -55,9 +57,9 @@ interface EditorProps {
 
 function Editor({ initialMeta, content }: EditorProps) {
   const repository = useRepository();
-  const navigate = useNavigate();
-  const [theme, setTheme] = useTheme();
-  const [name, setName] = useState(initialMeta.name);
+  const { drawings } = useDrawings();
+  const { theme, setTheme } = useTheme();
+  const name = drawings?.find((meta) => meta.id === initialMeta.id)?.name ?? initialMeta.name;
 
   const [controller] = useState(
     () =>
@@ -115,46 +117,30 @@ function Editor({ initialMeta, content }: EditorProps) {
     };
   }, [controller]);
 
-  const leaveTo = async (action: () => Promise<string>) => {
-    await controller.flush();
-    navigate(await action());
-  };
-
-  const handleRename = async () => {
-    const next = window.prompt("Rename drawing", name)?.trim();
-    if (!next || next === name) return;
-    await controller.flush();
-    await repository.rename(initialMeta.id, next);
-    setName(next);
-  };
-
   return (
     <div className="editor">
-      <Excalidraw
-        initialData={initialData}
-        onChange={controller.onChange}
-        theme={theme}
-        name={name}
-        UIOptions={{ canvasActions: { saveToActiveFile: false, loadScene: false } }}
-        renderTopRightUI={() => (
-          <SaveStatusBadge status={status} onRetry={() => void controller.flush()} />
-        )}
-      >
-        <EditorMainMenu
-          onSave={() => void controller.flush()}
-          onNew={() => void leaveTo(async () => `/d/${(await repository.create()).id}`)}
-          onOpenLibrary={() => void leaveTo(async () => "/")}
-          onRename={() => void handleRename()}
-          onDuplicate={() =>
-            void leaveTo(async () => `/d/${(await repository.duplicate(initialMeta.id)).id}`)
-          }
-          onThemeChange={setTheme}
-        />
-        <WelcomeScreen>
-          <WelcomeScreen.Hints.MenuHint />
-          <WelcomeScreen.Hints.ToolbarHint />
-        </WelcomeScreen>
-      </Excalidraw>
+      <header className="editor-bar">
+        <SidebarToggle onlyWhenClosed />
+        <h1 className="editor-title" title={name}>
+          {name}
+        </h1>
+        <SaveStatusBadge status={status} onRetry={() => void controller.flush()} />
+      </header>
+      <div className="editor-canvas">
+        <Excalidraw
+          initialData={initialData}
+          onChange={controller.onChange}
+          theme={theme}
+          name={name}
+          UIOptions={{ canvasActions: { saveToActiveFile: false, loadScene: false } }}
+        >
+          <EditorMainMenu onSave={() => void controller.flush()} onThemeChange={setTheme} />
+          <WelcomeScreen>
+            <WelcomeScreen.Hints.MenuHint />
+            <WelcomeScreen.Hints.ToolbarHint />
+          </WelcomeScreen>
+        </Excalidraw>
+      </div>
     </div>
   );
 }

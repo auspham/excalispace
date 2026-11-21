@@ -79,6 +79,20 @@ describe("LocalDrawingRepository", () => {
     expect((await repo.getMeta(meta.id))?.name).toBe("new");
   });
 
+  it("keeps the stored thumbnail when renaming", async () => {
+    const meta = await repo.create("thumb");
+    const thumbnail = new Uint8Array([1, 2, 3]) as unknown as Blob;
+    await db.put("meta", { ...meta, thumbnail });
+    const renamed = await repo.rename(meta.id, "renamed");
+    expect(Array.from(renamed.thumbnail as unknown as Uint8Array)).toEqual([1, 2, 3]);
+    const stored = (await repo.getMeta(meta.id))?.thumbnail as unknown as Uint8Array;
+    expect(Array.from(stored)).toEqual([1, 2, 3]);
+  });
+
+  it("rejects renaming a missing drawing", async () => {
+    await expect(repo.rename("missing" as never, "x")).rejects.toThrow(/does not exist/);
+  });
+
   it("duplicates a drawing including its files", async () => {
     const meta = await repo.create("original");
     await repo.saveContent(meta.id, {
