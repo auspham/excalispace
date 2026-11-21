@@ -1,11 +1,11 @@
-import { FolderPlus, Home, Moon, SquarePen, Sun, Upload } from "lucide-react";
+import { FolderPlus, Home, Moon, Settings, SquarePen, Sun, Upload } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { NavLink, useMatch } from "react-router";
 import type { FolderId } from "../domain/folder";
 import { pathTo } from "../domain/folderTree";
 import { useImportPicker } from "../features/library/useImportPicker";
 import { useLibrary } from "../features/library/LibraryContext";
-import { useTheme } from "../shared/useTheme";
+import { useAppearance } from "../shared/appearance";
 import { useShell } from "./ShellContext";
 import { SidebarToggle } from "./SidebarToggle";
 import { TreeLevel, TreeStateContext } from "./SidebarTree";
@@ -34,8 +34,8 @@ const writeExpanded = (ids: ReadonlySet<FolderId>): void => {
 
 export function Sidebar() {
   const library = useLibrary();
-  const { theme, toggleTheme } = useTheme();
-  const { closeSidebarIfNarrow } = useShell();
+  const { appTheme, toggleAppTheme } = useAppearance();
+  const { closeSidebarIfNarrow, openSettings } = useShell();
   const importer = useImportPicker();
   const rootDrop = useFolderDropTarget(null);
   const [stored, setStored] = useState<ReadonlySet<FolderId>>(() => new Set(readExpanded()));
@@ -156,15 +156,24 @@ export function Sidebar() {
         <button
           type="button"
           className="icon-button"
-          onClick={toggleTheme}
+          onClick={toggleAppTheme}
           aria-label="Toggle theme"
           title="Toggle theme"
         >
-          {theme === "dark" ? (
+          {appTheme === "dark" ? (
             <Sun size={16} strokeWidth={1.75} />
           ) : (
             <Moon size={16} strokeWidth={1.75} />
           )}
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={openSettings}
+          aria-label="Settings"
+          title="Settings"
+        >
+          <Settings size={16} strokeWidth={1.75} />
         </button>
         <button
           type="button"

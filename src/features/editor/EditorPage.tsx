@@ -2,7 +2,8 @@ import { Excalidraw, WelcomeScreen } from "@excalidraw/excalidraw";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { DrawingContent, DrawingId, DrawingMeta } from "../../domain/drawing";
-import { useTheme } from "../../shared/useTheme";
+import { useAppearance } from "../../shared/appearance";
+import { useShell } from "../../shell/ShellContext";
 import { SidebarToggle } from "../../shell/SidebarToggle";
 import { ChevronRight } from "lucide-react";
 import { pathTo } from "../../domain/folderTree";
@@ -60,7 +61,8 @@ interface EditorProps {
 function Editor({ initialMeta, content }: EditorProps) {
   const repository = useRepository();
   const { drawings, folders } = useLibrary();
-  const { theme, setTheme } = useTheme();
+  const { canvasTheme, setCanvasPreference } = useAppearance();
+  const { openSettings } = useShell();
   const current = drawings?.find((meta) => meta.id === initialMeta.id);
   const name = current?.name ?? initialMeta.name;
   const trail = pathTo(folders, current?.folderId ?? initialMeta.folderId);
@@ -146,11 +148,17 @@ function Editor({ initialMeta, content }: EditorProps) {
         <Excalidraw
           initialData={initialData}
           onChange={controller.onChange}
-          theme={theme}
+          theme={canvasTheme}
           name={name}
-          UIOptions={{ canvasActions: { saveToActiveFile: false, loadScene: false } }}
+          UIOptions={{
+            canvasActions: { saveToActiveFile: false, loadScene: false, toggleTheme: true },
+          }}
         >
-          <EditorMainMenu onSave={() => void controller.flush()} onThemeChange={setTheme} />
+          <EditorMainMenu
+            onSave={() => void controller.flush()}
+            onThemeChange={setCanvasPreference}
+            onOpenSettings={openSettings}
+          />
           <WelcomeScreen>
             <WelcomeScreen.Hints.MenuHint />
             <WelcomeScreen.Hints.ToolbarHint />

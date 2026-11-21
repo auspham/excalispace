@@ -1,5 +1,6 @@
 import { Outlet } from "react-router";
 import { DragProvider } from "./DragContext";
+import { SettingsDialog } from "./SettingsDialog";
 import { Sidebar } from "./Sidebar";
 import { useShell } from "./ShellContext";
 
@@ -19,6 +20,7 @@ export function AppShell() {
         <main className="shell-main">
           <Outlet />
         </main>
+        <SettingsDialog />
       </div>
     </DragProvider>
   );
