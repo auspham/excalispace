@@ -12,18 +12,24 @@ import { useMatch, useNavigate } from "react-router";
 import type { DrawingId, DrawingMeta } from "../../domain/drawing";
 import type { FolderId, FolderMeta } from "../../domain/folder";
 import { countDrawingsIn, descendantIds } from "../../domain/folderTree";
+import { TRASH_RETENTION_MS } from "../../shared/constants";
 import type { ObservableLibraryRepository } from "../../storage/ChangeNotifyingRepository";
 
 const DEFAULT_FOLDER_NAME = "New folder";
 
 interface LibraryValue {
   drawings: DrawingMeta[] | null;
+  trashed: DrawingMeta[];
   folders: FolderMeta[];
   createDrawing: (folderId?: FolderId | null) => Promise<void>;
   importFile: (file: File, folderId?: FolderId | null) => Promise<void>;
   renameDrawing: (id: DrawingId, name: string) => Promise<void>;
   duplicateDrawing: (id: DrawingId) => Promise<void>;
-  deleteDrawing: (meta: DrawingMeta) => Promise<void>;
+  trashDrawing: (meta: DrawingMeta) => Promise<void>;
+  restoreDrawing: (id: DrawingId) => Promise<void>;
+  deleteForever: (meta: DrawingMeta) => Promise<void>;
+  emptyTrash: () => Promise<void>;
+  toggleFavorite: (meta: DrawingMeta) => Promise<void>;
   moveDrawing: (id: DrawingId, folderId: FolderId | null) => Promise<void>;
   createFolder: (parentId: FolderId | null) => Promise<FolderMeta | null>;
   renameFolder: (id: FolderId, name: string) => Promise<void>;
@@ -49,20 +55,25 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
   const openDrawingId = drawingMatch?.params.drawingId;
   const openFolderId = folderMatch?.params.folderId;
   const [drawings, setDrawings] = useState<DrawingMeta[] | null>(null);
+  const [trashed, setTrashed] = useState<DrawingMeta[]>([]);
   const [folders, setFolders] = useState<FolderMeta[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     const load = () =>
-      void Promise.all([repository.list(), repository.listFolders()]).then(
-        ([drawingList, folderList]) => {
-          if (cancelled) return;
-          setDrawings(drawingList);
-          setFolders(folderList);
-        },
-      );
+      void Promise.all([
+        repository.list(),
+        repository.listTrashed(),
+        repository.listFolders(),
+      ]).then(([drawingList, trashedList, folderList]) => {
+        if (cancelled) return;
+        setDrawings(drawingList);
+        setTrashed(trashedList);
+        setFolders(folderList);
+      });
     load();
     const unsubscribe = repository.subscribe(load);
+    void repository.purgeTrashedBefore(Date.now() - TRASH_RETENTION_MS).catch(() => undefined);
     return () => {
       cancelled = true;
       unsubscribe();
@@ -85,7 +96,9 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
     async (file: File, folderId: FolderId | null = null) => {
       try {
         const restored = await loadFromBlob(file, null, null);
-        const name = file.name.replace(/\.(excalidraw|json)$/i, "") || "Imported drawing";
+        const name =
+          file.name.replace(/(\.excalidraw)?\.(excalidraw|json|png|svg)$/i, "") ||
+          "Imported drawing";
         const meta = await repository.create(
           name,
           { elements: restored.elements, appState: restored.appState, files: restored.files },
@@ -118,13 +131,43 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
     [repository, navigate],
   );
 
-  const deleteDrawing = useCallback(
+  const trashDrawing = useCallback(
     async (meta: DrawingMeta) => {
-      if (!window.confirm(`Delete "${meta.name}"? This cannot be undone.`)) return;
       if (openDrawingId === meta.id) navigate("/");
-      await repository.delete(meta.id).catch(reportFailure);
+      await repository.trash(meta.id).catch(reportFailure);
     },
     [repository, navigate, openDrawingId],
+  );
+
+  const restoreDrawing = useCallback(
+    async (id: DrawingId) => {
+      await repository.restore(id).catch(reportFailure);
+    },
+    [repository],
+  );
+
+  const deleteForever = useCallback(
+    async (meta: DrawingMeta) => {
+      if (!window.confirm(`Permanently delete "${meta.name}"? This cannot be undone.`)) return;
+      await repository.delete(meta.id).catch(reportFailure);
+    },
+    [repository],
+  );
+
+  const emptyTrash = useCallback(async () => {
+    if (trashed.length === 0) return;
+    const noun = trashed.length === 1 ? "drawing" : "drawings";
+    if (!window.confirm(`Permanently delete ${trashed.length} ${noun}? This cannot be undone.`)) {
+      return;
+    }
+    await Promise.all(trashed.map((meta) => repository.delete(meta.id))).catch(reportFailure);
+  }, [repository, trashed]);
+
+  const toggleFavorite = useCallback(
+    async (meta: DrawingMeta) => {
+      await repository.setFavorite(meta.id, !meta.favorite).catch(reportFailure);
+    },
+    [repository],
   );
 
   const moveDrawing = useCallback(
@@ -165,16 +208,17 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
       const all = drawings ?? [];
       const subfolders = descendantIds(folders, folder.id).size - 1;
       const count = countDrawingsIn(folders, all, folder.id);
-      const contents =
-        count === 0 && subfolders === 0
+      const parts: string[] = [];
+      if (count > 0) parts.push(`${count} ${count === 1 ? "drawing" : "drawings"}`);
+      if (subfolders > 0)
+        parts.push(`${subfolders} ${subfolders === 1 ? "subfolder" : "subfolders"}`);
+      const detail =
+        parts.length === 0
           ? ""
-          : ` and everything inside it (${count} ${count === 1 ? "drawing" : "drawings"}${
-              subfolders > 0
-                ? `, ${subfolders} ${subfolders === 1 ? "subfolder" : "subfolders"}`
-                : ""
-            })`;
-      if (!window.confirm(`Delete folder "${folder.name}"${contents}? This cannot be undone.`))
-        return;
+          : ` It contains ${parts.join(" and ")}.${
+              count > 0 ? " Its drawings will be moved to Recently deleted." : ""
+            }`;
+      if (!window.confirm(`Delete folder "${folder.name}"?${detail}`)) return;
 
       const doomed = descendantIds(folders, folder.id);
       const openDrawing = all.find((meta) => meta.id === openDrawingId);
@@ -190,12 +234,17 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
   const value = useMemo<LibraryValue>(
     () => ({
       drawings,
+      trashed,
       folders,
       createDrawing,
       importFile,
       renameDrawing,
       duplicateDrawing,
-      deleteDrawing,
+      trashDrawing,
+      restoreDrawing,
+      deleteForever,
+      emptyTrash,
+      toggleFavorite,
       moveDrawing,
       createFolder,
       renameFolder,
@@ -204,12 +253,17 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
     }),
     [
       drawings,
+      trashed,
       folders,
       createDrawing,
       importFile,
       renameDrawing,
       duplicateDrawing,
-      deleteDrawing,
+      trashDrawing,
+      restoreDrawing,
+      deleteForever,
+      emptyTrash,
+      toggleFavorite,
       moveDrawing,
       createFolder,
       renameFolder,

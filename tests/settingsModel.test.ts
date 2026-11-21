@@ -4,27 +4,27 @@ import {
   parseSettings,
   resolveAppTheme,
   resolveCanvasTheme,
-} from "../src/shared/appearanceModel";
+} from "../src/shared/settingsModel";
 
 describe("parseSettings", () => {
   it("defaults to following the system with a matching canvas", () => {
-    expect(parseSettings(null, null)).toEqual({ app: "system", canvas: "match" });
+    expect(parseSettings(null, null)).toEqual({ app: "system", canvas: "match", sort: "created" });
   });
 
   it("reads stored settings", () => {
-    expect(parseSettings(JSON.stringify({ app: "dark", canvas: "light" }), null)).toEqual({
-      app: "dark",
-      canvas: "light",
-    });
+    expect(
+      parseSettings(JSON.stringify({ app: "dark", canvas: "light", sort: "name" }), null),
+    ).toEqual({ app: "dark", canvas: "light", sort: "name" });
   });
 
   it("migrates the legacy single theme value to the app theme", () => {
-    expect(parseSettings(null, "dark")).toEqual({ app: "dark", canvas: "match" });
-    expect(parseSettings(null, "light")).toEqual({ app: "light", canvas: "match" });
+    expect(parseSettings(null, "dark")).toEqual({ ...DEFAULT_SETTINGS, app: "dark" });
+    expect(parseSettings(null, "light")).toEqual({ ...DEFAULT_SETTINGS, app: "light" });
   });
 
   it("prefers stored settings over the legacy value", () => {
     expect(parseSettings(JSON.stringify({ app: "light", canvas: "dark" }), "dark")).toEqual({
+      ...DEFAULT_SETTINGS,
       app: "light",
       canvas: "dark",
     });
@@ -36,13 +36,14 @@ describe("parseSettings", () => {
 
   it("falls back per field when a stored value is invalid", () => {
     expect(parseSettings(JSON.stringify({ app: "nope", canvas: "dark" }), null)).toEqual({
-      app: "system",
+      ...DEFAULT_SETTINGS,
       canvas: "dark",
     });
     expect(parseSettings(JSON.stringify({ app: "dark", canvas: "system" }), null)).toEqual({
+      ...DEFAULT_SETTINGS,
       app: "dark",
-      canvas: "match",
     });
+    expect(parseSettings(JSON.stringify({ sort: "random" }), null).sort).toBe("created");
   });
 
   it("survives corrupted or non-object storage", () => {

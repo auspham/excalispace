@@ -8,7 +8,7 @@ import { BrowserRouter } from "react-router";
 import { App } from "./App";
 import { LibraryProvider } from "./features/library/LibraryContext";
 import { ShellProvider } from "./shell/ShellContext";
-import { AppearanceProvider } from "./shared/appearance";
+import { SettingsProvider } from "./shared/settings";
 import { ChangeNotifyingRepository } from "./storage/ChangeNotifyingRepository";
 import { LocalDrawingRepository } from "./storage/local/LocalDrawingRepository";
 import { openManagerDb } from "./storage/local/db";
@@ -19,7 +19,7 @@ const repository = new ChangeNotifyingRepository(new LocalDrawingRepository(awai
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
-    <AppearanceProvider>
+    <SettingsProvider>
       <RepositoryProvider repository={repository}>
         <BrowserRouter>
           <LibraryProvider repository={repository}>
@@ -29,6 +29,6 @@ createRoot(document.getElementById("root") as HTMLElement).render(
           </LibraryProvider>
         </BrowserRouter>
       </RepositoryProvider>
-    </AppearanceProvider>
+    </SettingsProvider>
   </StrictMode>,
 );

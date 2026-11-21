@@ -4,9 +4,11 @@ import { NavLink, useMatch } from "react-router";
 import type { DrawingMeta } from "../domain/drawing";
 import type { FolderId, FolderMeta } from "../domain/folder";
 import { childFolders, countDrawingsIn } from "../domain/folderTree";
+import { sortDrawings } from "../domain/drawing";
 import { useLibrary } from "../features/library/LibraryContext";
 import { drawingMenuEntries, folderMenuEntries } from "../features/library/menuEntries";
 import { InlineRename } from "../shared/InlineRename";
+import { useSettings } from "../shared/settings";
 import { Menu, type MenuPosition } from "../shared/Menu";
 import { useDragSource } from "./useDragSource";
 import { useFolderDropTarget } from "./useFolderDropTarget";
@@ -33,14 +35,13 @@ const depthStyle = (depth: number): CSSProperties => ({ "--depth": depth }) as C
 
 export function TreeLevel({ parentId, depth }: { parentId: FolderId | null; depth: number }) {
   const { drawings, folders } = useLibrary();
+  const { settings } = useSettings();
   const folderIds = new Set(folders.map((folder) => folder.id));
-  const items = (drawings ?? [])
-    .filter((meta) =>
-      parentId === null
-        ? meta.folderId === null || !folderIds.has(meta.folderId)
-        : meta.folderId === parentId,
-    )
-    .sort((a, b) => b.createdAt - a.createdAt);
+  const items = sortDrawings(drawings ?? [], settings.sort).filter((meta) =>
+    parentId === null
+      ? meta.folderId === null || !folderIds.has(meta.folderId)
+      : meta.folderId === parentId,
+  );
 
   return (
     <>
@@ -151,7 +152,7 @@ function FolderNode({ folder, depth }: { folder: FolderMeta; depth: number }) {
   );
 }
 
-function DrawingRow({ meta, depth }: { meta: DrawingMeta; depth: number }) {
+export function DrawingRow({ meta, depth }: { meta: DrawingMeta; depth: number }) {
   const library = useLibrary();
   const tree = useTree();
   const [menuAt, setMenuAt] = useState<MenuPosition | null>(null);

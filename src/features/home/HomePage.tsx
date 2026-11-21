@@ -1,5 +1,6 @@
-import { Clock, FilePlus2, FolderPlus, Search, Upload } from "lucide-react";
+import { Clock, FilePlus2, FolderPlus, Search, Star, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
+import { sortDrawings } from "../../domain/drawing";
 import { childFolders, pathTo } from "../../domain/folderTree";
 import { SidebarToggle } from "../../shell/SidebarToggle";
 import { DrawingCard } from "../library/DrawingCard";
@@ -41,6 +42,14 @@ export function HomePage() {
   const folderMatches = useMemo(
     () => folders.filter((folder) => folder.name.toLowerCase().includes(needle)),
     [folders, needle],
+  );
+  const favorites = useMemo(
+    () =>
+      sortDrawings(
+        (drawings ?? []).filter((meta) => meta.favorite),
+        "name",
+      ),
+    [drawings],
   );
   const isEmpty = drawings !== null && drawings.length === 0 && folders.length === 0;
 
@@ -109,6 +118,18 @@ export function HomePage() {
           </>
         ) : (
           <>
+            {favorites.length > 0 && (
+              <section className="section">
+                <h2 className="section-title">
+                  <Star size={14} strokeWidth={1.75} /> Favorites
+                </h2>
+                <div className="grid">
+                  {favorites.map((meta) => (
+                    <DrawingCard key={meta.id} meta={meta} showLocation />
+                  ))}
+                </div>
+              </section>
+            )}
             {recent.length > 0 && (
               <section className="section">
                 <h2 className="section-title">

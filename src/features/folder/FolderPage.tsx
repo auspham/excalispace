@@ -2,7 +2,9 @@ import { ChevronRight, FilePlus2, FolderPlus, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import type { FolderId } from "../../domain/folder";
+import { sortDrawings } from "../../domain/drawing";
 import { childFolders, pathTo } from "../../domain/folderTree";
+import { useSettings } from "../../shared/settings";
 import { InlineRename } from "../../shared/InlineRename";
 import { SidebarToggle } from "../../shell/SidebarToggle";
 import { DrawingCard } from "../library/DrawingCard";
@@ -13,6 +15,7 @@ import { useImportPicker } from "../library/useImportPicker";
 export function FolderPage() {
   const { folderId } = useParams();
   const library = useLibrary();
+  const { settings } = useSettings();
   const id = folderId as FolderId;
   const importer = useImportPicker(id);
   const [renaming, setRenaming] = useState(false);
@@ -30,9 +33,10 @@ export function FolderPage() {
 
   const trail = pathTo(library.folders, id);
   const subfolders = childFolders(library.folders, id);
-  const drawings = library.drawings
-    .filter((meta) => meta.folderId === id)
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+  const drawings = sortDrawings(
+    library.drawings.filter((meta) => meta.folderId === id),
+    settings.sort,
+  );
   const isEmpty = subfolders.length === 0 && drawings.length === 0;
 
   return (

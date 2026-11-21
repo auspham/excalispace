@@ -2,7 +2,7 @@ import { Excalidraw, WelcomeScreen } from "@excalidraw/excalidraw";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { DrawingContent, DrawingId, DrawingMeta } from "../../domain/drawing";
-import { useAppearance } from "../../shared/appearance";
+import { useSettings } from "../../shared/settings";
 import { useShell } from "../../shell/ShellContext";
 import { SidebarToggle } from "../../shell/SidebarToggle";
 import { ChevronRight } from "lucide-react";
@@ -27,6 +27,7 @@ export function EditorPage() {
 
 function DrawingLoader({ drawingId }: { drawingId: DrawingId }) {
   const repository = useRepository();
+  const { restoreDrawing } = useLibrary();
   const [loaded, setLoaded] = useState<LoadedDrawing | "missing" | null>(null);
 
   useEffect(() => {
@@ -42,6 +43,25 @@ function DrawingLoader({ drawingId }: { drawingId: DrawingId }) {
   }, [drawingId, repository]);
 
   if (loaded === null) return <div className="editor-message">Loading...</div>;
+  if (loaded !== "missing" && loaded.meta.deletedAt !== null) {
+    return (
+      <div className="editor-message">
+        <p>"{loaded.meta.name}" is in Recently deleted.</p>
+        <button
+          type="button"
+          className="button primary"
+          onClick={() =>
+            void restoreDrawing(drawingId).then(() =>
+              setLoaded({ ...loaded, meta: { ...loaded.meta, deletedAt: null } }),
+            )
+          }
+        >
+          Restore drawing
+        </button>
+        <Link to="/trash">Back to Recently deleted</Link>
+      </div>
+    );
+  }
   if (loaded === "missing") {
     return (
       <div className="editor-message">
@@ -61,7 +81,7 @@ interface EditorProps {
 function Editor({ initialMeta, content }: EditorProps) {
   const repository = useRepository();
   const { drawings, folders } = useLibrary();
-  const { canvasTheme, setCanvasPreference } = useAppearance();
+  const { canvasTheme, setCanvasPreference } = useSettings();
   const { openSettings } = useShell();
   const current = drawings?.find((meta) => meta.id === initialMeta.id);
   const name = current?.name ?? initialMeta.name;

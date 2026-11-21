@@ -20,3 +20,11 @@ export const formatRelativeTime = (timestamp: number, now: number = Date.now()):
   }
   return "just now";
 };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const daysUntilPurge = (
+  deletedAt: number,
+  retentionMs: number,
+  now: number = Date.now(),
+): number => Math.max(0, Math.ceil((deletedAt + retentionMs - now) / DAY_MS));

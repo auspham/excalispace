@@ -469,3 +469,38 @@
   border-color: var(--accent);
   border-radius: 50%;
 }
+
+.card-star {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: #3f3f46;
+  background: rgba(255, 255, 255, 0.86);
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(24, 24, 27, 0.18);
+  opacity: 0;
+  backdrop-filter: blur(6px);
+  transition:
+    opacity 0.12s,
+    color 0.12s;
+}
+
+.card:hover .card-star,
+.card-star:focus-visible,
+.card-star.on {
+  opacity: 1;
+}
+
+.card-star.on {
+  color: #e0a100;
+}
+
+.card-star.on svg {
+  fill: currentColor;
+}

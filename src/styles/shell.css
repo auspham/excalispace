@@ -302,3 +302,34 @@
     border: 0;
   }
 }
+
+.nav-count {
+  margin-left: auto;
+  padding: 0 7px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: var(--active);
+  border-radius: 999px;
+}
+
+.sidebar-favorites {
+  flex: none;
+  max-height: 28%;
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-favorites .sidebar-section-label {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.sidebar-favorites .tree {
+  flex: none;
+  max-height: 100%;
+}

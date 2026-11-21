@@ -1,4 +1,13 @@
-import { Copy, FilePlus2, FolderInput, FolderPlus, Pencil, Trash2 } from "lucide-react";
+import {
+  Copy,
+  FilePlus2,
+  FolderInput,
+  FolderPlus,
+  Pencil,
+  Star,
+  StarOff,
+  Trash2,
+} from "lucide-react";
 import type { DrawingMeta } from "../../domain/drawing";
 import type { FolderId, FolderMeta } from "../../domain/folder";
 import { descendantIds, flattenFolders } from "../../domain/folderTree";
@@ -32,6 +41,13 @@ export const drawingMenuEntries = (
   library: LibraryActions,
   onRename: () => void,
 ): MenuEntry[] => [
+  {
+    kind: "item",
+    label: meta.favorite ? "Remove from favorites" : "Add to favorites",
+    icon: meta.favorite ? StarOff : Star,
+    onSelect: () => void library.toggleFavorite(meta),
+  },
+  { kind: "separator" },
   { kind: "item", label: "Rename", icon: Pencil, onSelect: onRename },
   {
     kind: "item",
@@ -53,10 +69,10 @@ export const drawingMenuEntries = (
   { kind: "separator" },
   {
     kind: "item",
-    label: "Delete",
+    label: "Move to trash",
     icon: Trash2,
     danger: true,
-    onSelect: () => void library.deleteDrawing(meta),
+    onSelect: () => void library.trashDrawing(meta),
   },
 ];
 

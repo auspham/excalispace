@@ -1,5 +1,5 @@
 import { MainMenu } from "@excalidraw/excalidraw";
-import type { Theme } from "../../shared/appearanceModel";
+import type { Theme } from "../../shared/settingsModel";
 
 interface EditorMainMenuProps {
   onSave: () => void;

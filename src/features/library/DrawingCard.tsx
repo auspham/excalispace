@@ -1,4 +1,4 @@
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Star } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import type { DrawingMeta } from "../../domain/drawing";
@@ -43,6 +43,17 @@ export function DrawingCard({
       >
         <Thumbnail blob={meta.thumbnail} />
       </Link>
+      <button
+        type="button"
+        className={`card-star${meta.favorite ? " on" : ""}`}
+        aria-label={
+          meta.favorite ? `Remove ${meta.name} from favorites` : `Add ${meta.name} to favorites`
+        }
+        aria-pressed={meta.favorite}
+        onClick={() => void library.toggleFavorite(meta)}
+      >
+        <Star size={15} strokeWidth={1.75} />
+      </button>
       <button
         type="button"
         className="card-more"

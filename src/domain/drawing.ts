@@ -29,3 +29,13 @@ export enum SaveStatus {
   Saving = "saving",
   Error = "error",
 }
+
+export type DrawingSort = "created" | "modified" | "name";
+
+export const sortDrawings = (drawings: readonly DrawingMeta[], sort: DrawingSort): DrawingMeta[] =>
+  [...drawings].sort((a, b) => {
+    if (sort === "name") {
+      return a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true });
+    }
+    return sort === "modified" ? b.updatedAt - a.updatedAt : b.createdAt - a.createdAt;
+  });

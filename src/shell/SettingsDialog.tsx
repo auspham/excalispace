@@ -1,14 +1,20 @@
 import { Monitor, Moon, Sun, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { type SegmentedOption, Segmented } from "../shared/Segmented";
-import { useAppearance } from "../shared/appearance";
-import type { AppPreference, CanvasPreference } from "../shared/appearanceModel";
+import { useSettings } from "../shared/settings";
+import type { AppPreference, CanvasPreference, SortKey } from "../shared/settingsModel";
 import { useShell } from "./ShellContext";
 
 const APP_OPTIONS: readonly SegmentedOption<AppPreference>[] = [
   { value: "system", label: "System", icon: Monitor },
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
+];
+
+const SORT_OPTIONS: readonly SegmentedOption<SortKey>[] = [
+  { value: "created", label: "Newest" },
+  { value: "modified", label: "Recently edited" },
+  { value: "name", label: "Name" },
 ];
 
 const CANVAS_OPTIONS: readonly SegmentedOption<CanvasPreference>[] = [
@@ -39,8 +45,8 @@ function SettingRow({
 
 export function SettingsDialog() {
   const { settingsOpen, closeSettings } = useShell();
-  const { settings, appTheme, canvasTheme, setAppPreference, setCanvasPreference } =
-    useAppearance();
+  const { settings, appTheme, canvasTheme, setAppPreference, setCanvasPreference, setSort } =
+    useSettings();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -105,6 +111,21 @@ export function SettingsDialog() {
               value={settings.canvas}
               options={CANVAS_OPTIONS}
               onChange={setCanvasPreference}
+            />
+          </SettingRow>
+        </section>
+
+        <section className="dialog-section">
+          <h3 className="dialog-section-title">Library</h3>
+          <SettingRow
+            title="Sort drawings by"
+            description="Order of drawings in the sidebar and in folders."
+          >
+            <Segmented
+              label="Sort drawings by"
+              value={settings.sort}
+              options={SORT_OPTIONS}
+              onChange={setSort}
             />
           </SettingRow>
         </section>

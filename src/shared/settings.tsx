@@ -11,13 +11,14 @@ import {
 import { LEGACY_THEME_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "./constants";
 import {
   type AppPreference,
-  type AppearanceSettings,
+  type AppSettings,
   type CanvasPreference,
+  type SortKey,
   type Theme,
   parseSettings,
   resolveAppTheme,
   resolveCanvasTheme,
-} from "./appearanceModel";
+} from "./settingsModel";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -29,7 +30,7 @@ const subscribeToSystemTheme = (onChange: () => void): (() => void) => {
 
 const systemIsDark = (): boolean => window.matchMedia(DARK_QUERY).matches;
 
-const readSettings = (): AppearanceSettings => {
+const readSettings = (): AppSettings => {
   try {
     return parseSettings(
       localStorage.getItem(SETTINGS_STORAGE_KEY),
@@ -40,7 +41,7 @@ const readSettings = (): AppearanceSettings => {
   }
 };
 
-const writeSettings = (settings: AppearanceSettings): void => {
+const writeSettings = (settings: AppSettings): void => {
   try {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
   } catch {
@@ -48,19 +49,20 @@ const writeSettings = (settings: AppearanceSettings): void => {
   }
 };
 
-interface AppearanceValue {
-  settings: AppearanceSettings;
+interface SettingsValue {
+  settings: AppSettings;
   appTheme: Theme;
   canvasTheme: Theme;
   setAppPreference: (preference: AppPreference) => void;
   setCanvasPreference: (preference: CanvasPreference) => void;
+  setSort: (sort: SortKey) => void;
   toggleAppTheme: () => void;
 }
 
-const AppearanceContext = createContext<AppearanceValue | null>(null);
+const SettingsContext = createContext<SettingsValue | null>(null);
 
-export function AppearanceProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<AppearanceSettings>(readSettings);
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<AppSettings>(readSettings);
   const systemDark = useSyncExternalStore(subscribeToSystemTheme, systemIsDark);
 
   const appTheme = resolveAppTheme(settings.app, systemDark);
@@ -70,7 +72,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = appTheme;
   }, [appTheme]);
 
-  const update = useCallback((change: Partial<AppearanceSettings>) => {
+  const update = useCallback((change: Partial<AppSettings>) => {
     setSettings((current) => {
       const next = { ...current, ...change };
       writeSettings(next);
@@ -78,23 +80,24 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const value = useMemo<AppearanceValue>(
+  const value = useMemo<SettingsValue>(
     () => ({
       settings,
       appTheme,
       canvasTheme,
       setAppPreference: (app) => update({ app }),
       setCanvasPreference: (canvas) => update({ canvas }),
+      setSort: (sort) => update({ sort }),
       toggleAppTheme: () => update({ app: appTheme === "dark" ? "light" : "dark" }),
     }),
     [settings, appTheme, canvasTheme, update],
   );
 
-  return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>;
+  return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
 
-export function useAppearance(): AppearanceValue {
-  const value = useContext(AppearanceContext);
-  if (!value) throw new Error("useAppearance must be used inside an AppearanceProvider");
+export function useSettings(): SettingsValue {
+  const value = useContext(SettingsContext);
+  if (!value) throw new Error("useSettings must be used inside an SettingsProvider");
   return value;
 }
