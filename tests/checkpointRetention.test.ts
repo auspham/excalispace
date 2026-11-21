@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  RETENTION_TIERS,
   type RetentionCandidate,
   selectExpiredCheckpoints,
 } from "../src/domain/checkpointRetention";
@@ -69,5 +70,22 @@ describe("selectExpiredCheckpoints", () => {
     const forward = selectExpiredCheckpoints(items, NOW).sort();
     const reversed = selectExpiredCheckpoints([...items].reverse(), NOW).sort();
     expect(forward).toEqual(reversed);
+  });
+});
+
+describe("RETENTION_TIERS", () => {
+  it("is listed from the newest tier to the oldest, since the first match wins", () => {
+    const limits = RETENTION_TIERS.map((tier) => tier.maxAgeMs);
+    expect(limits).toEqual([...limits].sort((a, b) => a - b));
+  });
+
+  it("keeps everything in the first tier and thins every later one", () => {
+    expect(RETENTION_TIERS[0]?.slotLengthMs).toBeNull();
+    for (const tier of RETENTION_TIERS.slice(1)) expect(tier.slotLengthMs).toBeGreaterThan(0);
+  });
+
+  it("uses slots that get longer as history ages", () => {
+    const slots = RETENTION_TIERS.slice(1).map((tier) => tier.slotLengthMs ?? 0);
+    expect(slots).toEqual([...slots].sort((a, b) => a - b));
   });
 });
