@@ -447,3 +447,89 @@
     position: relative;
   }
 }
+
+.editor.presenting {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--bg);
+}
+
+.editor.presenting .editor-bar,
+.editor.presenting .history-panel {
+  display: none;
+}
+
+.present-controls {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  z-index: 210;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 6px;
+  color: #f4f4f6;
+  background: rgba(24, 24, 27, 0.82);
+  border-radius: 999px;
+  box-shadow:
+    0 12px 32px -8px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+  opacity: 0;
+  backdrop-filter: blur(14px);
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 0.25s var(--ease),
+    transform 0.25s var(--ease);
+  pointer-events: none;
+}
+
+.present-controls.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+.present-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.present-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.present-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.present-button.on {
+  color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.18);
+}
+
+.present-counter {
+  min-width: 64px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.present-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.editor.presenting .excalidraw .layer-ui__wrapper {
+  display: none;
+}

@@ -1,11 +1,11 @@
 import { Excalidraw, WelcomeScreen } from "@excalidraw/excalidraw";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { DrawingContent, DrawingId, DrawingMeta } from "../../domain/drawing";
 import { useSettings } from "../../shared/settings";
 import { useShell } from "../../shell/ShellContext";
 import { SidebarToggle } from "../../shell/SidebarToggle";
-import { ChevronRight, History } from "lucide-react";
+import { ChevronRight, History, Presentation as PresentationIcon } from "lucide-react";
 import { pathTo } from "../../domain/folderTree";
 import { useLibrary } from "../library/LibraryContext";
 import { useRepository } from "../../storage/RepositoryContext";
@@ -13,6 +13,8 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { EditorMainMenu } from "./EditorMainMenu";
 import { ExportMenu } from "./ExportMenu";
 import { HistoryPanel } from "./HistoryPanel";
+import { PresentationControls } from "./PresentationControls";
+import { usePresentation } from "./usePresentation";
 import { SaveController } from "./SaveController";
 import { SaveStatusBadge } from "./SaveStatusBadge";
 import { generateThumbnail } from "./thumbnail";
@@ -117,6 +119,8 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
   const status = useSaveStatus(controller);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const presentation = usePresentation(api, rootRef);
 
   const initialData = useMemo(
     () => ({
@@ -172,7 +176,7 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
   }, [controller]);
 
   return (
-    <div className="editor">
+    <div ref={rootRef} className={`editor${presentation.presenting ? " presenting" : ""}`}>
       <header className="editor-bar">
         <SidebarToggle onlyWhenClosed />
         <nav className="crumbs editor-crumbs" aria-label="Location">
@@ -190,6 +194,19 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
             </h1>
           </span>
         </nav>
+        <button
+          type="button"
+          className="icon-button"
+          disabled={!api}
+          onClick={() => {
+            if (!presentation.start())
+              window.alert("There is nothing to present yet. Draw something first.");
+          }}
+          aria-label="Present"
+          title="Present (each frame becomes a slide)"
+        >
+          <PresentationIcon size={17} strokeWidth={1.75} />
+        </button>
         <ExportMenu api={api} name={name} />
         <button
           type="button"
@@ -207,6 +224,8 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
         <div className="editor-canvas">
           <Excalidraw
             excalidrawAPI={setApi}
+            viewModeEnabled={presentation.presenting}
+            zenModeEnabled={presentation.presenting}
             initialData={initialData}
             onChange={controller.onChange}
             theme={canvasTheme}
@@ -226,7 +245,7 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
             </WelcomeScreen>
           </Excalidraw>
         </div>
-        {historyOpen && (
+        {historyOpen && !presentation.presenting && (
           <HistoryPanel
             drawingId={initialMeta.id}
             controller={controller}
@@ -235,6 +254,7 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
           />
         )}
       </div>
+      {presentation.presenting && <PresentationControls presentation={presentation} />}
     </div>
   );
 }
