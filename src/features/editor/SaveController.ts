@@ -114,7 +114,7 @@ export class SaveController {
       );
       this.savedFingerprint = fingerprint;
       if (thumbnail) this.lastThumbnailAt = this.now();
-      this.setStatus(this.latest === snapshot ? SaveStatus.Saved : SaveStatus.Dirty);
+      this.setStatus(this.hasUnsavedChanges() ? SaveStatus.Dirty : SaveStatus.Saved);
     } catch {
       this.setStatus(SaveStatus.Error);
     }
@@ -128,6 +128,14 @@ export class SaveController {
     } catch {
       return undefined;
     }
+  }
+
+  private hasUnsavedChanges(): boolean {
+    const latest = this.latest;
+    if (!latest) return false;
+    return (
+      sceneFingerprint(latest.elements, latest.appState, latest.files) !== this.savedFingerprint
+    );
   }
 
   private clearTimer(): void {

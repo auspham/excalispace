@@ -152,6 +152,26 @@ describe("SaveController", () => {
     expect(seen).toEqual([SaveStatus.Dirty, SaveStatus.Saving, SaveStatus.Saved]);
   });
 
+  it("returns to Saved when onChange fires again with identical content mid-save", async () => {
+    let release: () => void = () => undefined;
+    const saveContent = vi
+      .fn()
+      .mockImplementation(() => new Promise((resolve) => (release = () => resolve({}))));
+    const controller = makeController(makeRepo(saveContent));
+
+    controller.onChange([rect("a")], appState(), {});
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(controller.getStatus()).toBe(SaveStatus.Saving);
+
+    controller.onChange([rect("a")], appState(), {});
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(controller.getStatus()).toBe(SaveStatus.Saved);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+  });
+
   it("reports Error when the repository rejects and recovers on the next flush", async () => {
     const saveContent = vi.fn().mockRejectedValueOnce(new Error("quota")).mockResolvedValue({});
     const controller = makeController(makeRepo(saveContent));
