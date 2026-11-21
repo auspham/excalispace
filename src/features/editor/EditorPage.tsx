@@ -9,7 +9,9 @@ import { ChevronRight, History } from "lucide-react";
 import { pathTo } from "../../domain/folderTree";
 import { useLibrary } from "../library/LibraryContext";
 import { useRepository } from "../../storage/RepositoryContext";
+import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { EditorMainMenu } from "./EditorMainMenu";
+import { ExportMenu } from "./ExportMenu";
 import { HistoryPanel } from "./HistoryPanel";
 import { SaveController } from "./SaveController";
 import { SaveStatusBadge } from "./SaveStatusBadge";
@@ -114,6 +116,7 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
   );
   const status = useSaveStatus(controller);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
 
   const initialData = useMemo(
     () => ({
@@ -187,6 +190,7 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
             </h1>
           </span>
         </nav>
+        <ExportMenu api={api} name={name} />
         <button
           type="button"
           className={`icon-button${historyOpen ? " pressed" : ""}`}
@@ -202,6 +206,7 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
       <div className="editor-body">
         <div className="editor-canvas">
           <Excalidraw
+            excalidrawAPI={setApi}
             initialData={initialData}
             onChange={controller.onChange}
             theme={canvasTheme}

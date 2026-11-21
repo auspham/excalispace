@@ -14,7 +14,7 @@ export function useImportPicker(folderId: FolderId | null = null): {
       <input
         ref={ref}
         type="file"
-        accept=".excalidraw,.json,application/json"
+        accept=".excalidraw,.json,.png,.svg,image/png,image/svg+xml,application/json"
         hidden
         onChange={(event) => {
           const file = event.target.files?.[0];

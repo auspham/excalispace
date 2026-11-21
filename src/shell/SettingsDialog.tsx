@@ -1,4 +1,5 @@
-import { Monitor, Moon, Sun, X } from "lucide-react";
+import { Download, Monitor, Moon, Sun, X } from "lucide-react";
+import { useLibrary } from "../features/library/LibraryContext";
 import { type ReactNode, useEffect, useRef } from "react";
 import { type SegmentedOption, Segmented } from "../shared/Segmented";
 import { useSettings } from "../shared/settings";
@@ -45,6 +46,7 @@ function SettingRow({
 
 export function SettingsDialog() {
   const { settingsOpen, closeSettings } = useShell();
+  const { exportBackup } = useLibrary();
   const { settings, appTheme, canvasTheme, setAppPreference, setCanvasPreference, setSort } =
     useSettings();
   const ref = useRef<HTMLDialogElement>(null);
@@ -127,6 +129,18 @@ export function SettingsDialog() {
               options={SORT_OPTIONS}
               onChange={setSort}
             />
+          </SettingRow>
+        </section>
+
+        <section className="dialog-section">
+          <h3 className="dialog-section-title">Data</h3>
+          <SettingRow
+            title="Library backup"
+            description="Download every drawing, folder and favorite as one file. To restore it, drop the file into Import."
+          >
+            <button type="button" className="button" onClick={() => void exportBackup()}>
+              <Download size={15} strokeWidth={1.75} /> Export backup
+            </button>
           </SettingRow>
         </section>
       </div>

@@ -13,6 +13,8 @@ import type { DrawingId, DrawingMeta } from "../../domain/drawing";
 import type { FolderId, FolderMeta } from "../../domain/folder";
 import { countDrawingsIn, descendantIds } from "../../domain/folderTree";
 import { TRASH_RETENTION_MS } from "../../shared/constants";
+import { downloadBlob } from "../../shared/download";
+import { buildBackup, parseBackup, restoreBackup } from "../backup/backup";
 import type { ObservableLibraryRepository } from "../../storage/ChangeNotifyingRepository";
 
 const DEFAULT_FOLDER_NAME = "New folder";
@@ -23,6 +25,7 @@ interface LibraryValue {
   folders: FolderMeta[];
   createDrawing: (folderId?: FolderId | null) => Promise<void>;
   importFile: (file: File, folderId?: FolderId | null) => Promise<void>;
+  exportBackup: () => Promise<void>;
   renameDrawing: (id: DrawingId, name: string) => Promise<void>;
   duplicateDrawing: (id: DrawingId) => Promise<void>;
   trashDrawing: (meta: DrawingMeta) => Promise<void>;
@@ -95,6 +98,19 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
   const importFile = useCallback(
     async (file: File, folderId: FolderId | null = null) => {
       try {
+        if (/\.(json|excalidraw)$/i.test(file.name)) {
+          const backup = await file
+            .text()
+            .then(parseBackup)
+            .catch(() => null);
+          if (backup) {
+            const message = `This is a library backup with ${backup.drawings.length} drawings and ${backup.folders.length} folders. Add them to your library?`;
+            if (!window.confirm(message)) return;
+            await restoreBackup(repository, backup);
+            navigate("/");
+            return;
+          }
+        }
         const restored = await loadFromBlob(file, null, null);
         const name =
           file.name.replace(/(\.excalidraw)?\.(excalidraw|json|png|svg)$/i, "") ||
@@ -106,11 +122,24 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
         );
         navigate(`/d/${meta.id}`);
       } catch {
-        window.alert("That file is not a valid Excalidraw drawing.");
+        window.alert("That file is not a valid Excalidraw drawing or library backup.");
       }
     },
     [repository, navigate],
   );
+
+  const exportBackup = useCallback(async () => {
+    try {
+      const backup = await buildBackup(repository);
+      const day = new Date().toISOString().slice(0, 10);
+      downloadBlob(
+        new Blob([JSON.stringify(backup)], { type: "application/json" }),
+        `excalidraw-library-${day}.json`,
+      );
+    } catch (error) {
+      reportFailure(error);
+    }
+  }, [repository]);
 
   const renameDrawing = useCallback(
     async (id: DrawingId, name: string) => {
@@ -238,6 +267,7 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
       folders,
       createDrawing,
       importFile,
+      exportBackup,
       renameDrawing,
       duplicateDrawing,
       trashDrawing,
@@ -257,6 +287,7 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
       folders,
       createDrawing,
       importFile,
+      exportBackup,
       renameDrawing,
       duplicateDrawing,
       trashDrawing,
