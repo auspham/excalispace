@@ -128,7 +128,7 @@ export function CheckpointPreview({
           <div className="preview-heading">
             <h2 id="preview-title">{titleOf(checkpoint)}</h2>
             <span className="muted">
-              {formatAbsolute(checkpoint.createdAt)} ({formatRelativeTime(checkpoint.createdAt)}) ·{" "}
+              {formatAbsolute(checkpoint.updatedAt)} ({formatRelativeTime(checkpoint.updatedAt)}) ·{" "}
               {checkpoint.elementCount} {checkpoint.elementCount === 1 ? "element" : "elements"}
             </span>
           </div>

@@ -20,3 +20,9 @@ export const filesOf = (...ids: string[]): BinaryFiles =>
 
 export const appState = (viewBackgroundColor = "#ffffff"): AppState =>
   ({ viewBackgroundColor }) as unknown as AppState;
+
+export const text = (id: string, version = 1): ExcalidrawElement =>
+  ({ id, type: "text", version, isDeleted: false }) as unknown as ExcalidrawElement;
+
+export const arrow = (id: string, version = 1): ExcalidrawElement =>
+  ({ id, type: "arrow", version, isDeleted: false }) as unknown as ExcalidrawElement;

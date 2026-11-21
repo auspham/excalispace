@@ -3,7 +3,7 @@ import type { DrawingId } from "../src/domain/drawing";
 import { AUTO_CHECKPOINT_INTERVAL_MS, MAX_AUTO_CHECKPOINTS } from "../src/shared/constants";
 import { LocalDrawingRepository } from "../src/storage/local/LocalDrawingRepository";
 import { type ManagerDatabase, openManagerDb } from "../src/storage/local/db";
-import { appState, filesOf, image, rect } from "./helpers";
+import { appState, arrow, filesOf, image, rect, text } from "./helpers";
 
 vi.mock("@excalidraw/excalidraw", async () => (await import("./excalidrawMock")).excalidrawMock);
 
@@ -186,8 +186,8 @@ describe("checkpoints", () => {
       appState: appState(),
       files: filesOf("f1"),
     });
-    const [original] = await repo.listCheckpoints(meta.id);
-    expect(original?.elementCount).toBe(1);
+    const original = await repo.createCheckpoint(meta.id, "original");
+    expect(original.elementCount).toBe(1);
 
     vi.setSystemTime(Date.now() + 1000);
     await repo.saveContent(meta.id, {
@@ -197,7 +197,7 @@ describe("checkpoints", () => {
     });
     expect(await db.getAllFromIndex("files", "by-drawing", meta.id)).toHaveLength(0);
 
-    await repo.restoreCheckpoint(original?.id as never);
+    await repo.restoreCheckpoint(original.id);
     const content = await repo.get(meta.id);
     expect(content?.elements).toHaveLength(1);
     expect(content?.files["f1"]).toBeDefined();
@@ -225,10 +225,10 @@ describe("checkpoints", () => {
       appState: appState("#abcdef"),
       files: filesOf("f1"),
     });
-    const [checkpoint] = await repo.listCheckpoints(meta.id);
+    const pinned = await repo.createCheckpoint(meta.id, "pinned");
     await save(meta.id, 5);
 
-    const content = await repo.getCheckpoint(checkpoint?.id as never);
+    const content = await repo.getCheckpoint(pinned.id);
     expect(content?.elements).toHaveLength(1);
     expect(content?.files["f1"]).toBeDefined();
     expect(content?.appState.viewBackgroundColor).toBe("#abcdef");
@@ -250,5 +250,130 @@ describe("checkpoints", () => {
   it("rejects restoring or snapshotting something that does not exist", async () => {
     await expect(repo.restoreCheckpoint("nope" as never)).rejects.toThrow(/does not exist/);
     await expect(repo.createCheckpoint("nope" as DrawingId)).rejects.toThrow(/does not exist/);
+  });
+});
+
+describe("automatic checkpoints track the drawing", () => {
+  const clientServer = [rect("client"), text("client-label"), arrow("link"), rect("server")];
+  const withServerLabel = [...clientServer, text("server-label")];
+
+  const saveElements = (id: DrawingId, elements: ReturnType<typeof rect>[]) =>
+    repo.saveContent(id, { elements, appState: appState(), files: {} });
+
+  it("reflects the final drawing instead of an early snapshot (client and server diagram)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const meta = await repo.create("diagram");
+
+    await saveElements(meta.id, clientServer);
+    expect((await repo.listCheckpoints(meta.id))[0]?.elementCount).toBe(4);
+
+    vi.setSystemTime(Date.now() + 60_000);
+    await saveElements(meta.id, withServerLabel);
+
+    const autos = (await repo.listCheckpoints(meta.id)).filter((c) => c.kind === "auto");
+    expect(autos).toHaveLength(1);
+    expect(autos[0]?.elementCount).toBe(5);
+    const preview = await repo.getCheckpoint(autos[0]?.id as never);
+    const current = await repo.get(meta.id);
+    expect(preview?.elements.map((e) => e.id)).toEqual(current?.elements.map((e) => e.id));
+  });
+
+  it("keeps the newest automatic version equal to the saved drawing after every save", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const meta = await repo.create("many");
+    for (let count = 1; count <= 12; count += 1) {
+      vi.setSystemTime(Date.now() + 20_000);
+      await saveElements(
+        meta.id,
+        Array.from({ length: count }, (_, index) => rect(`r${index}`, count)),
+      );
+      const newest = (await repo.listCheckpoints(meta.id)).find((c) => c.kind === "auto");
+      expect(newest?.elementCount).toBe(count);
+    }
+  });
+
+  it("records when the automatic version was last brought up to date", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const meta = await repo.create("d");
+    await saveElements(meta.id, clientServer);
+    const [first] = await repo.listCheckpoints(meta.id);
+    vi.setSystemTime(Date.now() + 120_000);
+    await saveElements(meta.id, withServerLabel);
+    const [after] = await repo.listCheckpoints(meta.id);
+    expect(after?.id).toBe(first?.id);
+    expect(after?.createdAt).toBe(first?.createdAt);
+    expect((after?.updatedAt ?? 0) - (first?.updatedAt ?? 0)).toBe(120_000);
+  });
+
+  it("freezes a version once its window has passed and starts a new one", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const meta = await repo.create("d");
+    await saveElements(meta.id, clientServer);
+    vi.setSystemTime(Date.now() + AUTO_CHECKPOINT_INTERVAL_MS + 1000);
+    await saveElements(meta.id, withServerLabel);
+    const counts = (await repo.listCheckpoints(meta.id)).map((c) => c.elementCount);
+    expect(counts).toEqual([5, 4]);
+  });
+
+  it("never rewrites a manual checkpoint", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const meta = await repo.create("d");
+    await saveElements(meta.id, clientServer);
+    const manual = await repo.createCheckpoint(meta.id, "Milestone");
+    vi.setSystemTime(Date.now() + 30_000);
+    await saveElements(meta.id, withServerLabel);
+    const all = await repo.listCheckpoints(meta.id);
+    expect(all.find((c) => c.id === manual.id)?.elementCount).toBe(4);
+    expect(all.find((c) => c.kind === "auto" && c.label === null)?.elementCount).toBe(5);
+  });
+
+  it("never rewrites the safety snapshot taken before a restore", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const meta = await repo.create("d");
+    await saveElements(meta.id, clientServer);
+    const [older] = await repo.listCheckpoints(meta.id);
+    vi.setSystemTime(Date.now() + AUTO_CHECKPOINT_INTERVAL_MS + 1000);
+    await saveElements(meta.id, withServerLabel);
+
+    await repo.restoreCheckpoint(older?.id as never);
+    await saveElements(meta.id, [...withServerLabel, rect("extra")]);
+
+    const safety = (await repo.listCheckpoints(meta.id)).find((c) => c.label === "Before restore");
+    expect(safety?.elementCount).toBe(5);
+  });
+
+  it("brings the files of the automatic version up to date as well", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const meta = await repo.create("d");
+    await repo.saveContent(meta.id, {
+      elements: [image("e1", "f1")],
+      appState: appState(),
+      files: filesOf("f1"),
+    });
+    vi.setSystemTime(Date.now() + 30_000);
+    await repo.saveContent(meta.id, {
+      elements: [image("e1", "f1"), image("e2", "f2")],
+      appState: appState(),
+      files: filesOf("f1", "f2"),
+    });
+    const [auto] = await repo.listCheckpoints(meta.id);
+    const content = await repo.getCheckpoint(auto?.id as never);
+    expect(Object.keys(content?.files ?? {}).sort()).toEqual(["f1", "f2"]);
+  });
+
+  it("treats checkpoints saved before this field existed as updated when created", async () => {
+    const meta = await repo.create("d");
+    await db.put("checkpoints", {
+      id: "legacy" as never,
+      drawingId: meta.id,
+      createdAt: 1234,
+      kind: "auto",
+      label: null,
+      elementCount: 1,
+      scene: JSON.stringify({ elements: [], appState: {} }),
+      files: [],
+    });
+    const [legacy] = await repo.listCheckpoints(meta.id);
+    expect(legacy?.updatedAt).toBe(1234);
   });
 });

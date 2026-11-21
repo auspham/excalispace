@@ -53,6 +53,20 @@ interface SnapshotStores {
   putCheckpoint(checkpoint: StoredCheckpoint): Promise<unknown>;
 }
 
+const isRollingCheckpoint = (checkpoint: StoredCheckpoint): boolean =>
+  checkpoint.kind === "auto" && checkpoint.label === null;
+
+const latestBy = (
+  checkpoints: readonly StoredCheckpoint[],
+  predicate: (checkpoint: StoredCheckpoint) => boolean,
+): StoredCheckpoint | undefined =>
+  checkpoints
+    .filter(predicate)
+    .reduce<StoredCheckpoint | undefined>(
+      (best, candidate) => (!best || candidate.createdAt > best.createdAt ? candidate : best),
+      undefined,
+    );
+
 const isTrashed = (meta: DrawingMeta): boolean =>
   meta.deletedAt !== null && meta.deletedAt !== undefined;
 
@@ -154,27 +168,42 @@ export class LocalDrawingRepository implements LibraryRepository {
 
     const now = Date.now();
     const checkpoints = await checkpointStore.index("by-drawing").getAll(id);
-    const latest = checkpoints.reduce<StoredCheckpoint | undefined>(
-      (best, candidate) => (!best || candidate.createdAt > best.createdAt ? candidate : best),
-      undefined,
-    );
+    const newest = latestBy(checkpoints, () => true);
+    const rolling = latestBy(checkpoints, isRollingCheckpoint);
     const checkpointWrites: Promise<unknown>[] = [];
-    const due =
-      !latest || (now - latest.createdAt >= AUTO_CHECKPOINT_INTERVAL_MS && latest.scene !== scene);
-    if (due) {
-      const files = new Map<string, BinaryFileData>();
-      for (const file of storedFiles) files.set(file.fileId, file.data);
-      for (const file of Object.values(content.files)) files.set(file.id, file);
+
+    const files = new Map<string, BinaryFileData>();
+    for (const file of storedFiles) files.set(file.fileId, file.data);
+    for (const file of Object.values(content.files)) files.set(file.id, file);
+    const checkpointFiles = [...files.values()].filter((file) => referenced.has(file.id));
+    const elementCount = content.elements.filter((element) => !element.isDeleted).length;
+
+    const windowOpen =
+      rolling !== undefined && now - rolling.createdAt < AUTO_CHECKPOINT_INTERVAL_MS;
+    if (rolling && windowOpen) {
+      if (rolling.scene !== scene) {
+        checkpointWrites.push(
+          checkpointStore.put({
+            ...rolling,
+            updatedAt: now,
+            elementCount,
+            scene,
+            files: checkpointFiles,
+          }),
+        );
+      }
+    } else if (newest?.scene !== scene) {
       checkpointWrites.push(
         checkpointStore.put({
           id: newCheckpointId(),
           drawingId: id,
           createdAt: now,
+          updatedAt: now,
           kind: "auto",
           label: null,
-          elementCount: content.elements.filter((element) => !element.isDeleted).length,
+          elementCount,
           scene,
-          files: [...files.values()].filter((file) => referenced.has(file.id)),
+          files: checkpointFiles,
         }),
       );
       const autos = checkpoints
@@ -273,10 +302,11 @@ export class LocalDrawingRepository implements LibraryRepository {
     const all = await this.db.getAllFromIndex("checkpoints", "by-drawing", drawingId);
     return all
       .sort((a, b) => b.createdAt - a.createdAt)
-      .map(({ id, createdAt, kind, label, elementCount }) => ({
+      .map(({ id, createdAt, updatedAt, kind, label, elementCount }) => ({
         id,
         drawingId,
         createdAt,
+        updatedAt: updatedAt ?? createdAt,
         kind,
         label,
         elementCount,
@@ -312,6 +342,7 @@ export class LocalDrawingRepository implements LibraryRepository {
       id: checkpoint.id,
       drawingId: checkpoint.drawingId,
       createdAt: checkpoint.createdAt,
+      updatedAt: checkpoint.updatedAt ?? checkpoint.createdAt,
       kind: checkpoint.kind,
       label: checkpoint.label,
       elementCount: checkpoint.elementCount,
@@ -463,10 +494,12 @@ export class LocalDrawingRepository implements LibraryRepository {
     if (scene === undefined) return null;
     const referenced = referencedInScene(scene);
     const stored = await stores.getFiles(drawingId);
+    const createdAt = Date.now();
     const checkpoint: StoredCheckpoint = {
       id: newCheckpointId(),
       drawingId,
-      createdAt: Date.now(),
+      createdAt,
+      updatedAt: createdAt,
       kind,
       label,
       elementCount: countLiveElements(scene),

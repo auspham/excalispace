@@ -108,8 +108,8 @@ export function HistoryPanel({ drawingId, controller, onRestored, onClose }: His
               <span className="history-title">
                 {checkpoint.label ?? (checkpoint.kind === "manual" ? "Checkpoint" : "Autosave")}
               </span>
-              <span className="card-meta" title={formatAbsolute(checkpoint.createdAt)}>
-                {formatRelativeTime(checkpoint.createdAt)} · {checkpoint.elementCount}{" "}
+              <span className="card-meta" title={formatAbsolute(checkpoint.updatedAt)}>
+                {formatRelativeTime(checkpoint.updatedAt)} · {checkpoint.elementCount}{" "}
                 {checkpoint.elementCount === 1 ? "element" : "elements"}
               </span>
             </button>
@@ -117,7 +117,7 @@ export function HistoryPanel({ drawingId, controller, onRestored, onClose }: His
               type="button"
               className="icon-button"
               onClick={() => setPreviewId(checkpoint.id)}
-              aria-label={`Preview version from ${formatAbsolute(checkpoint.createdAt)}`}
+              aria-label={`Preview version from ${formatAbsolute(checkpoint.updatedAt)}`}
               title="Preview"
             >
               <Eye size={15} strokeWidth={1.75} />
@@ -126,7 +126,7 @@ export function HistoryPanel({ drawingId, controller, onRestored, onClose }: His
               type="button"
               className="icon-button"
               onClick={() => void restore(checkpoint)}
-              aria-label={`Restore version from ${formatAbsolute(checkpoint.createdAt)}`}
+              aria-label={`Restore version from ${formatAbsolute(checkpoint.updatedAt)}`}
               title="Restore this version"
             >
               <RotateCcw size={15} strokeWidth={1.75} />

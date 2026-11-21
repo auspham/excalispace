@@ -11,12 +11,14 @@ export interface CheckpointMeta {
   id: CheckpointId;
   drawingId: DrawingId;
   createdAt: number;
+  updatedAt: number;
   kind: CheckpointKind;
   label: string | null;
   elementCount: number;
 }
 
-export interface StoredCheckpoint extends CheckpointMeta {
+export interface StoredCheckpoint extends Omit<CheckpointMeta, "updatedAt"> {
+  updatedAt?: number;
   scene: string;
   files: BinaryFileData[];
 }
