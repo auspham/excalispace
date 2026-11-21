@@ -246,3 +246,87 @@ describe("SaveController.refreshThumbnail", () => {
     expect(setThumbnail).not.toHaveBeenCalled();
   });
 });
+
+describe("saving on stroke release", () => {
+  const build = (saveContent = vi.fn().mockResolvedValue({})) => ({
+    saveContent,
+    controller: new SaveController({
+      repo: makeRepo(saveContent),
+      id: ID,
+      baseline: emptyBaseline(),
+      debounceMs: 1000,
+      releaseDelayMs: 200,
+    }),
+  });
+
+  it("saves shortly after the pointer is released instead of waiting for the debounce", async () => {
+    const { controller, saveContent } = build();
+    controller.onChange([rect("a")], appState(), {});
+    controller.onPointerUp();
+    await vi.advanceTimersByTimeAsync(199);
+    expect(saveContent).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("still waits for the full debounce when there was no stroke", async () => {
+    const { controller, saveContent } = build();
+    controller.onChange([rect("a")], appState(), {});
+    await vi.advanceTimersByTimeAsync(900);
+    expect(saveContent).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not postponed by change events that keep arriving after the release", async () => {
+    const { controller, saveContent } = build();
+    controller.onChange([rect("a", 1)], appState(), {});
+    controller.onPointerUp();
+    for (let tick = 0; tick < 5; tick += 1) {
+      await vi.advanceTimersByTimeAsync(40);
+      controller.onChange([rect("a", 1)], appState(), {});
+    }
+    await vi.advanceTimersByTimeAsync(40);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves the latest scene when the final change lands just after the release", async () => {
+    const { controller, saveContent } = build();
+    controller.onChange([rect("a", 1)], appState(), {});
+    controller.onPointerUp();
+    controller.onChange([rect("a", 2)], appState(), {});
+    await vi.advanceTimersByTimeAsync(250);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+    expect(saveContent.mock.calls[0]?.[1].elements[0]).toMatchObject({ version: 2 });
+  });
+
+  it("saves once per stroke when strokes are drawn one after another", async () => {
+    const { controller, saveContent } = build();
+    controller.onChange([rect("a", 1)], appState(), {});
+    controller.onPointerUp();
+    await vi.advanceTimersByTimeAsync(300);
+    controller.onChange([rect("a", 1), rect("b", 1)], appState(), {});
+    controller.onPointerUp();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(saveContent).toHaveBeenCalledTimes(2);
+  });
+
+  it("does nothing when released without any change, or before the first change", async () => {
+    const { controller, saveContent } = build();
+    controller.onPointerUp();
+    await vi.advanceTimersByTimeAsync(500);
+    controller.onChange([], appState(), {});
+    controller.onPointerUp();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(saveContent).not.toHaveBeenCalled();
+  });
+
+  it("cancels the pending release save when flushed", async () => {
+    const { controller, saveContent } = build();
+    controller.onChange([rect("a")], appState(), {});
+    controller.onPointerUp();
+    await controller.flush();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+  });
+});

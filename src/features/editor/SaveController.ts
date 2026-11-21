@@ -1,7 +1,11 @@
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import { type DrawingContent, type DrawingId, SaveStatus } from "../../domain/drawing";
-import { AUTOSAVE_DEBOUNCE_MS, THUMBNAIL_INTERVAL_MS } from "../../shared/constants";
+import {
+  AUTOSAVE_DEBOUNCE_MS,
+  STROKE_RELEASE_SAVE_MS,
+  THUMBNAIL_INTERVAL_MS,
+} from "../../shared/constants";
 import type { DrawingRepository } from "../../storage/DrawingRepository";
 import { sceneFingerprint, sceneSignal } from "../../storage/scene";
 
@@ -17,6 +21,7 @@ export interface SaveControllerOptions {
   baseline: DrawingContent;
   generateThumbnail?: (snapshot: SceneSnapshot) => Promise<Blob | undefined>;
   debounceMs?: number;
+  releaseDelayMs?: number;
   thumbnailIntervalMs?: number;
   now?: () => number;
 }
@@ -30,6 +35,7 @@ export class SaveController {
   private lastSignal: string;
   private savedFingerprint: string;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private releaseTimer: ReturnType<typeof setTimeout> | null = null;
   private chain: Promise<void> = Promise.resolve();
   private lastThumbnailAt = 0;
 
@@ -37,6 +43,7 @@ export class SaveController {
   private readonly id: DrawingId;
   private readonly generateThumbnail?: SaveControllerOptions["generateThumbnail"];
   private readonly debounceMs: number;
+  private readonly releaseDelayMs: number;
   private readonly thumbnailIntervalMs: number;
   private readonly now: () => number;
 
@@ -45,6 +52,7 @@ export class SaveController {
     this.id = options.id;
     this.generateThumbnail = options.generateThumbnail;
     this.debounceMs = options.debounceMs ?? AUTOSAVE_DEBOUNCE_MS;
+    this.releaseDelayMs = options.releaseDelayMs ?? STROKE_RELEASE_SAVE_MS;
     this.thumbnailIntervalMs = options.thumbnailIntervalMs ?? THUMBNAIL_INTERVAL_MS;
     this.now = options.now ?? Date.now;
 
@@ -84,8 +92,18 @@ export class SaveController {
     }, this.debounceMs);
   };
 
+  onPointerUp = (): void => {
+    if (!this.latest) return;
+    this.clearReleaseTimer();
+    this.releaseTimer = setTimeout(() => {
+      this.releaseTimer = null;
+      void this.enqueueSave(false);
+    }, this.releaseDelayMs);
+  };
+
   flush = async (): Promise<void> => {
     this.clearTimer();
+    this.clearReleaseTimer();
     await this.enqueueSave(true);
   };
 
@@ -152,6 +170,13 @@ export class SaveController {
     return (
       sceneFingerprint(latest.elements, latest.appState, latest.files) !== this.savedFingerprint
     );
+  }
+
+  private clearReleaseTimer(): void {
+    if (this.releaseTimer !== null) {
+      clearTimeout(this.releaseTimer);
+      this.releaseTimer = null;
+    }
   }
 
   private clearTimer(): void {

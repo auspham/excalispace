@@ -1,4 +1,3 @@
-import type { BinaryFileData } from "@excalidraw/excalidraw/types";
 import type { DrawingId } from "./drawing";
 
 export type CheckpointId = string & { readonly __brand: "CheckpointId" };
@@ -20,5 +19,5 @@ export interface CheckpointMeta {
 export interface StoredCheckpoint extends Omit<CheckpointMeta, "updatedAt"> {
   updatedAt?: number;
   scene: string;
-  files: BinaryFileData[];
+  fileIds: string[];
 }

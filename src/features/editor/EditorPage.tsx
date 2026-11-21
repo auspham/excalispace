@@ -229,6 +229,7 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
             zenModeEnabled={presentation.presenting}
             initialData={initialData}
             onChange={controller.onChange}
+            onPointerUp={controller.onPointerUp}
             theme={canvasTheme}
             name={name}
             UIOptions={{

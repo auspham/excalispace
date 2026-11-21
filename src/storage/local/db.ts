@@ -35,11 +35,16 @@ export interface ManagerDB extends DBSchema {
     value: StoredFile;
     indexes: { "by-drawing": DrawingId };
   };
+  historyFiles: {
+    key: [DrawingId, string];
+    value: StoredFile;
+    indexes: { "by-drawing": DrawingId };
+  };
 }
 
 export type ManagerDatabase = IDBPDatabase<ManagerDB>;
 
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 export const openManagerDb = (name: string = DB_NAME): Promise<ManagerDatabase> =>
   openDB<ManagerDB>(name, DB_VERSION, {
@@ -73,6 +78,34 @@ export const openManagerDb = (name: string = DB_NAME): Promise<ManagerDatabase> 
               favorite: value.favorite ?? false,
               deletedAt: value.deletedAt ?? null,
             });
+          }
+          cursor = await cursor.continue();
+        }
+      }
+      if (oldVersion < 4) {
+        const historyFiles = db.createObjectStore("historyFiles", {
+          keyPath: ["drawingId", "fileId"],
+        });
+        historyFiles.createIndex("by-drawing", "drawingId");
+        let cursor = await transaction.objectStore("checkpoints").openCursor();
+        while (cursor) {
+          const legacy = cursor.value as unknown as {
+            files?: BinaryFileData[];
+            fileIds?: string[];
+          };
+          if (legacy.files) {
+            const { files, ...rest } = legacy as { files: BinaryFileData[] } & Record<
+              string,
+              unknown
+            >;
+            for (const file of files) {
+              await historyFiles.put({
+                drawingId: cursor.value.drawingId,
+                fileId: file.id,
+                data: file,
+              });
+            }
+            await cursor.update({ ...rest, fileIds: files.map((file) => file.id) } as never);
           }
           cursor = await cursor.continue();
         }

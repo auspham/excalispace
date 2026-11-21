@@ -148,4 +148,57 @@ describe("schema migration", () => {
     expect(await migrated.getAll("folders")).toEqual([]);
     expect(await migrated.getAll("checkpoints")).toEqual([]);
   });
+
+  it("moves images stored inside versions into the shared history store", async () => {
+    const legacyName = `legacy-v3-${counter++}`;
+    const legacy = await openDB(legacyName, 3, {
+      upgrade(database) {
+        const meta = database.createObjectStore("meta", { keyPath: "id" });
+        meta.createIndex("by-updatedAt", "updatedAt");
+        database.createObjectStore("scenes");
+        const files = database.createObjectStore("files", { keyPath: ["drawingId", "fileId"] });
+        files.createIndex("by-drawing", "drawingId");
+        database.createObjectStore("folders", { keyPath: "id" });
+        const checkpoints = database.createObjectStore("checkpoints", { keyPath: "id" });
+        checkpoints.createIndex("by-drawing", "drawingId");
+      },
+    });
+    const image = {
+      id: "f1",
+      mimeType: "image/png",
+      dataURL: "data:image/png;base64,AA",
+      created: 1,
+    };
+    await legacy.put("checkpoints", {
+      id: "cp1",
+      drawingId: "d1",
+      createdAt: 1,
+      updatedAt: 1,
+      kind: "auto",
+      label: null,
+      elementCount: 1,
+      scene: JSON.stringify({ elements: [], appState: {} }),
+      files: [image],
+    });
+    await legacy.put("checkpoints", {
+      id: "cp2",
+      drawingId: "d1",
+      createdAt: 2,
+      updatedAt: 2,
+      kind: "manual",
+      label: "second",
+      elementCount: 1,
+      scene: JSON.stringify({ elements: [], appState: {} }),
+      files: [image],
+    });
+    legacy.close();
+
+    const migrated = await openManagerDb(legacyName);
+    const checkpoints = await migrated.getAll("checkpoints");
+    expect(checkpoints.map((c) => c.fileIds)).toEqual([["f1"], ["f1"]]);
+    expect(checkpoints.every((c) => !("files" in c))).toBe(true);
+    const shared = await migrated.getAll("historyFiles");
+    expect(shared).toHaveLength(1);
+    expect(shared[0]?.data).toEqual(image);
+  });
 });
