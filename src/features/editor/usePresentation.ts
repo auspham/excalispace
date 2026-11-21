@@ -82,7 +82,6 @@ export function usePresentation(
       api.updateScene({ appState: { frameRendering: { ...base, name: false, outline: false } } });
     }
     return () => {
-      api.setActiveTool({ type: "selection" });
       if (base) api.updateScene({ appState: { frameRendering: base } });
     };
   }, [api, presenting]);
@@ -98,11 +97,7 @@ export function usePresentation(
     };
   }, [presenting, index, show]);
 
-  const toggleLaser = useCallback(() => {
-    if (!api) return;
-    api.setActiveTool(laser ? { type: "hand" } : { type: "laser" });
-    setLaser(!laser);
-  }, [api, laser]);
+  const toggleLaser = useCallback(() => setLaser((on) => !on), []);
 
   const next = useCallback(() => setIndex((current) => stepIndex(current, 1, count)), [count]);
   const prev = useCallback(() => setIndex((current) => stepIndex(current, -1, count)), [count]);

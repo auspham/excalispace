@@ -13,6 +13,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { EditorMainMenu } from "./EditorMainMenu";
 import { ExportMenu } from "./ExportMenu";
 import { HistoryPanel } from "./HistoryPanel";
+import { LaserOverlay } from "./LaserOverlay";
 import { PresentationControls } from "./PresentationControls";
 import { usePresentation } from "./usePresentation";
 import { SaveController } from "./SaveController";
@@ -254,6 +255,7 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
           />
         )}
       </div>
+      {presentation.presenting && presentation.laser && <LaserOverlay />}
       {presentation.presenting && <PresentationControls presentation={presentation} />}
     </div>
   );
