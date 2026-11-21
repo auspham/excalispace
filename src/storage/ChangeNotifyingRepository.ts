@@ -1,3 +1,4 @@
+import type { CheckpointId, CheckpointMeta } from "../domain/checkpoint";
 import type { DrawingContent, DrawingId, DrawingMeta } from "../domain/drawing";
 import type { FolderId, FolderMeta } from "../domain/folder";
 import type { LibraryRepository } from "./LibraryRepository";
@@ -20,6 +21,14 @@ export class ChangeNotifyingRepository implements ObservableLibraryRepository {
 
   list(): Promise<DrawingMeta[]> {
     return this.inner.list();
+  }
+
+  listTrashed(): Promise<DrawingMeta[]> {
+    return this.inner.listTrashed();
+  }
+
+  listCheckpoints(drawingId: DrawingId): Promise<CheckpointMeta[]> {
+    return this.inner.listCheckpoints(drawingId);
   }
 
   get(id: DrawingId): Promise<DrawingContent | null> {
@@ -52,6 +61,34 @@ export class ChangeNotifyingRepository implements ObservableLibraryRepository {
 
   moveDrawing(id: DrawingId, folderId: FolderId | null): Promise<DrawingMeta> {
     return this.notify(this.inner.moveDrawing(id, folderId));
+  }
+
+  setFavorite(id: DrawingId, favorite: boolean): Promise<DrawingMeta> {
+    return this.notify(this.inner.setFavorite(id, favorite));
+  }
+
+  trash(id: DrawingId): Promise<DrawingMeta> {
+    return this.notify(this.inner.trash(id));
+  }
+
+  restore(id: DrawingId): Promise<DrawingMeta> {
+    return this.notify(this.inner.restore(id));
+  }
+
+  purgeTrashedBefore(timestamp: number): Promise<number> {
+    return this.notify(this.inner.purgeTrashedBefore(timestamp));
+  }
+
+  createCheckpoint(drawingId: DrawingId, label?: string): Promise<CheckpointMeta> {
+    return this.notify(this.inner.createCheckpoint(drawingId, label));
+  }
+
+  restoreCheckpoint(id: CheckpointId): Promise<DrawingId> {
+    return this.notify(this.inner.restoreCheckpoint(id));
+  }
+
+  deleteCheckpoint(id: CheckpointId): Promise<void> {
+    return this.notify(this.inner.deleteCheckpoint(id));
   }
 
   duplicate(id: DrawingId): Promise<DrawingMeta> {

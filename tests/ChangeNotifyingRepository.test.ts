@@ -18,6 +18,15 @@ const makeInner = (): LibraryRepository =>
     moveDrawing: vi.fn().mockResolvedValue({ id: ID }),
     delete: vi.fn().mockResolvedValue(undefined),
     listFolders: vi.fn().mockResolvedValue([]),
+    listTrashed: vi.fn().mockResolvedValue([]),
+    listCheckpoints: vi.fn().mockResolvedValue([]),
+    setFavorite: vi.fn().mockResolvedValue({ id: ID }),
+    trash: vi.fn().mockResolvedValue({ id: ID }),
+    restore: vi.fn().mockResolvedValue({ id: ID }),
+    purgeTrashedBefore: vi.fn().mockResolvedValue(0),
+    createCheckpoint: vi.fn().mockResolvedValue({ id: "c1" }),
+    restoreCheckpoint: vi.fn().mockResolvedValue(ID),
+    deleteCheckpoint: vi.fn().mockResolvedValue(undefined),
     createFolder: vi.fn().mockResolvedValue({ id: "f1" }),
     renameFolder: vi.fn().mockResolvedValue({ id: "f1" }),
     moveFolder: vi.fn().mockResolvedValue({ id: "f1" }),
@@ -41,8 +50,15 @@ describe("ChangeNotifyingRepository", () => {
     await repo.renameFolder(folderId, "y");
     await repo.moveFolder(folderId, null);
     await repo.deleteFolder(folderId);
+    await repo.setFavorite(ID, true);
+    await repo.trash(ID);
+    await repo.restore(ID);
+    await repo.purgeTrashedBefore(0);
+    await repo.createCheckpoint(ID);
+    await repo.restoreCheckpoint("c1" as never);
+    await repo.deleteCheckpoint("c1" as never);
 
-    expect(listener).toHaveBeenCalledTimes(10);
+    expect(listener).toHaveBeenCalledTimes(17);
   });
 
   it("does not notify on reads or after unsubscribe", async () => {
@@ -54,6 +70,8 @@ describe("ChangeNotifyingRepository", () => {
     await repo.get(ID);
     await repo.getMeta(ID);
     await repo.listFolders();
+    await repo.listTrashed();
+    await repo.listCheckpoints(ID);
     expect(listener).not.toHaveBeenCalled();
 
     unsubscribe();

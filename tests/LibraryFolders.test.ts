@@ -88,7 +88,7 @@ describe("folders", () => {
     expect((await repo.listFolders()).find((f) => f.id === a.id)?.parentId).toBeNull();
   });
 
-  it("cascades folder deletion to subfolders, drawings and their files", async () => {
+  it("deleting a folder removes its subtree and sends its drawings to the trash", async () => {
     const a = await repo.createFolder("A", null);
     const b = await repo.createFolder("B", a.id);
     const keep = await repo.create("keep");
@@ -104,8 +104,17 @@ describe("folders", () => {
 
     expect(await repo.listFolders()).toEqual([]);
     expect((await repo.list()).map((d) => d.id)).toEqual([keep.id]);
-    expect(await repo.get(inA.id)).toBeNull();
-    expect(await db.getAllFromIndex("files", "by-drawing", inB.id)).toHaveLength(0);
+    expect((await repo.listTrashed()).map((d) => d.id).sort()).toEqual([inA.id, inB.id].sort());
+    expect(await db.getAllFromIndex("files", "by-drawing", inB.id)).toHaveLength(1);
+  });
+
+  it("restores a drawing from a deleted folder into the library root", async () => {
+    const folder = await repo.createFolder("Gone", null);
+    const drawing = await repo.create("d", undefined, folder.id);
+    await repo.deleteFolder(folder.id);
+    const restored = await repo.restore(drawing.id);
+    expect(restored.folderId).toBeNull();
+    expect(restored.deletedAt).toBeNull();
   });
 });
 
@@ -134,6 +143,9 @@ describe("schema migration", () => {
     const meta = await migrated.get("meta", "old-1" as never);
     expect(meta?.name).toBe("Old drawing");
     expect(meta?.folderId).toBeNull();
+    expect(meta?.favorite).toBe(false);
+    expect(meta?.deletedAt).toBeNull();
     expect(await migrated.getAll("folders")).toEqual([]);
+    expect(await migrated.getAll("checkpoints")).toEqual([]);
   });
 });

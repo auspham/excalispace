@@ -5,3 +5,6 @@ export const DB_NAME = "excalidraw-manager";
 export const THEME_STORAGE_KEY = "excalidraw-manager:theme";
 export const LEGACY_THEME_STORAGE_KEY = THEME_STORAGE_KEY;
 export const SETTINGS_STORAGE_KEY = "excalidraw-manager:settings";
+export const AUTO_CHECKPOINT_INTERVAL_MS = 10 * 60 * 1000;
+export const MAX_AUTO_CHECKPOINTS = 40;
+export const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;

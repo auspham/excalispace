@@ -1,5 +1,6 @@
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import type { BinaryFileData } from "@excalidraw/excalidraw/types";
+import type { StoredCheckpoint, CheckpointId } from "../../domain/checkpoint";
 import type { DrawingId, DrawingMeta } from "../../domain/drawing";
 import type { FolderId, FolderMeta } from "../../domain/folder";
 import { DB_NAME } from "../../shared/constants";
@@ -24,6 +25,11 @@ export interface ManagerDB extends DBSchema {
     key: FolderId;
     value: FolderMeta;
   };
+  checkpoints: {
+    key: CheckpointId;
+    value: StoredCheckpoint;
+    indexes: { "by-drawing": DrawingId };
+  };
   files: {
     key: [DrawingId, string];
     value: StoredFile;
@@ -33,7 +39,7 @@ export interface ManagerDB extends DBSchema {
 
 export type ManagerDatabase = IDBPDatabase<ManagerDB>;
 
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 export const openManagerDb = (name: string = DB_NAME): Promise<ManagerDatabase> =>
   openDB<ManagerDB>(name, DB_VERSION, {
@@ -51,6 +57,22 @@ export const openManagerDb = (name: string = DB_NAME): Promise<ManagerDatabase> 
         while (cursor) {
           if (cursor.value.folderId === undefined) {
             await cursor.update({ ...cursor.value, folderId: null });
+          }
+          cursor = await cursor.continue();
+        }
+      }
+      if (oldVersion < 3) {
+        const checkpoints = db.createObjectStore("checkpoints", { keyPath: "id" });
+        checkpoints.createIndex("by-drawing", "drawingId");
+        let cursor = await transaction.objectStore("meta").openCursor();
+        while (cursor) {
+          const value = cursor.value as Partial<DrawingMeta>;
+          if (value.favorite === undefined || value.deletedAt === undefined) {
+            await cursor.update({
+              ...cursor.value,
+              favorite: value.favorite ?? false,
+              deletedAt: value.deletedAt ?? null,
+            });
           }
           cursor = await cursor.continue();
         }

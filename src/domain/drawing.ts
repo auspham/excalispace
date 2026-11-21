@@ -10,6 +10,8 @@ export interface DrawingMeta {
   id: DrawingId;
   name: string;
   folderId: FolderId | null;
+  favorite: boolean;
+  deletedAt: number | null;
   createdAt: number;
   updatedAt: number;
   thumbnail: Blob | null;

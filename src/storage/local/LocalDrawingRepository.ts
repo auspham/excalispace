@@ -1,4 +1,11 @@
-import type { BinaryFiles } from "@excalidraw/excalidraw/types";
+import type { BinaryFileData, BinaryFiles } from "@excalidraw/excalidraw/types";
+import {
+  type CheckpointId,
+  type CheckpointKind,
+  type CheckpointMeta,
+  type StoredCheckpoint,
+  newCheckpointId,
+} from "../../domain/checkpoint";
 import {
   type DrawingContent,
   type DrawingId,
@@ -7,19 +14,59 @@ import {
 } from "../../domain/drawing";
 import { type FolderId, type FolderMeta, newFolderId } from "../../domain/folder";
 import { canMoveFolder, descendantIds } from "../../domain/folderTree";
+import { AUTO_CHECKPOINT_INTERVAL_MS, MAX_AUTO_CHECKPOINTS } from "../../shared/constants";
 import { defaultDrawingName } from "../../shared/time";
 import type { LibraryRepository } from "../LibraryRepository";
 import { fromPersistedScene, referencedFileIds, toPersistedScene } from "../scene";
-import type { ManagerDatabase } from "./db";
+import type { ManagerDatabase, StoredFile } from "./db";
 
 const EMPTY_CONTENT: DrawingContent = { elements: [], appState: {}, files: {} };
+
+interface SceneElementLike {
+  type?: string;
+  isDeleted?: boolean;
+  fileId?: string | null;
+}
+
+const sceneElements = (scene: string): SceneElementLike[] => {
+  try {
+    const parsed = JSON.parse(scene) as { elements?: SceneElementLike[] };
+    return Array.isArray(parsed.elements) ? parsed.elements : [];
+  } catch {
+    return [];
+  }
+};
+
+const countLiveElements = (scene: string): number =>
+  sceneElements(scene).filter((element) => !element.isDeleted).length;
+
+const referencedInScene = (scene: string): Set<string> =>
+  new Set(
+    sceneElements(scene)
+      .filter((element) => element.type === "image" && !element.isDeleted && element.fileId)
+      .map((element) => element.fileId as string),
+  );
+
+interface SnapshotStores {
+  getScene(id: DrawingId): Promise<string | undefined>;
+  getFiles(id: DrawingId): Promise<StoredFile[]>;
+  putCheckpoint(checkpoint: StoredCheckpoint): Promise<unknown>;
+}
+
+const isTrashed = (meta: DrawingMeta): boolean =>
+  meta.deletedAt !== null && meta.deletedAt !== undefined;
 
 export class LocalDrawingRepository implements LibraryRepository {
   constructor(private readonly db: ManagerDatabase) {}
 
   async list(): Promise<DrawingMeta[]> {
     const all = await this.db.getAllFromIndex("meta", "by-updatedAt");
-    return all.reverse();
+    return all.filter((meta) => !isTrashed(meta)).reverse();
+  }
+
+  async listTrashed(): Promise<DrawingMeta[]> {
+    const all = await this.db.getAll("meta");
+    return all.filter(isTrashed).sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0));
   }
 
   getMeta(id: DrawingId): Promise<DrawingMeta | null> {
@@ -47,6 +94,8 @@ export class LocalDrawingRepository implements LibraryRepository {
       id: newDrawingId(),
       name: name ?? defaultDrawingName(new Date(now)),
       folderId,
+      favorite: false,
+      deletedAt: null,
       createdAt: now,
       updatedAt: now,
       thumbnail: null,
@@ -80,12 +129,16 @@ export class LocalDrawingRepository implements LibraryRepository {
     const scene = toPersistedScene(content.elements, content.appState);
     const referenced = new Set(referencedFileIds(content.elements));
 
-    const tx = this.db.transaction(["meta", "scenes", "files"], "readwrite");
+    const tx = this.db.transaction(["meta", "scenes", "files", "checkpoints"], "readwrite");
     const metaStore = tx.objectStore("meta");
     const filesStore = tx.objectStore("files");
+    const checkpointStore = tx.objectStore("checkpoints");
 
     const existing = await metaStore.get(id);
-    if (!existing) throw new Error(`Drawing ${id} does not exist`);
+    if (!existing) {
+      await tx.done.catch(() => undefined);
+      throw new Error(`Drawing ${id} does not exist`);
+    }
 
     const storedIds = new Set<string>();
     const removals: Promise<void>[] = [];
@@ -99,9 +152,43 @@ export class LocalDrawingRepository implements LibraryRepository {
       .filter((file) => referenced.has(file.id) && !storedIds.has(file.id))
       .map((file) => filesStore.put({ drawingId: id, fileId: file.id, data: file }));
 
+    const now = Date.now();
+    const checkpoints = await checkpointStore.index("by-drawing").getAll(id);
+    const latest = checkpoints.reduce<StoredCheckpoint | undefined>(
+      (best, candidate) => (!best || candidate.createdAt > best.createdAt ? candidate : best),
+      undefined,
+    );
+    const checkpointWrites: Promise<unknown>[] = [];
+    const due =
+      !latest || (now - latest.createdAt >= AUTO_CHECKPOINT_INTERVAL_MS && latest.scene !== scene);
+    if (due) {
+      const files = new Map<string, BinaryFileData>();
+      for (const file of storedFiles) files.set(file.fileId, file.data);
+      for (const file of Object.values(content.files)) files.set(file.id, file);
+      checkpointWrites.push(
+        checkpointStore.put({
+          id: newCheckpointId(),
+          drawingId: id,
+          createdAt: now,
+          kind: "auto",
+          label: null,
+          elementCount: content.elements.filter((element) => !element.isDeleted).length,
+          scene,
+          files: [...files.values()].filter((file) => referenced.has(file.id)),
+        }),
+      );
+      const autos = checkpoints
+        .filter((checkpoint) => checkpoint.kind === "auto")
+        .sort((a, b) => a.createdAt - b.createdAt);
+      const excess = autos.length + 1 - MAX_AUTO_CHECKPOINTS;
+      for (const old of autos.slice(0, Math.max(0, excess))) {
+        checkpointWrites.push(checkpointStore.delete(old.id));
+      }
+    }
+
     const updated: DrawingMeta = {
       ...existing,
-      updatedAt: Date.now(),
+      updatedAt: now,
       thumbnail: thumbnail ?? existing.thumbnail,
     };
     await Promise.all([
@@ -109,39 +196,40 @@ export class LocalDrawingRepository implements LibraryRepository {
       metaStore.put(updated),
       ...removals,
       ...additions,
+      ...checkpointWrites,
       tx.done,
     ]);
     return updated;
   }
 
   async rename(id: DrawingId, name: string): Promise<DrawingMeta> {
-    const tx = this.db.transaction("meta", "readwrite");
-    const existing = await tx.store.get(id);
+    return this.updateMeta(id, (existing) => ({ ...existing, name, updatedAt: Date.now() }));
+  }
+
+  async setFavorite(id: DrawingId, favorite: boolean): Promise<DrawingMeta> {
+    return this.updateMeta(id, (existing) => ({ ...existing, favorite }));
+  }
+
+  async trash(id: DrawingId): Promise<DrawingMeta> {
+    return this.updateMeta(id, (existing) => ({ ...existing, deletedAt: Date.now() }));
+  }
+
+  async restore(id: DrawingId): Promise<DrawingMeta> {
+    const tx = this.db.transaction(["meta", "folders"], "readwrite");
+    const existing = await tx.objectStore("meta").get(id);
     if (!existing) {
-      await tx.done;
+      await tx.done.catch(() => undefined);
       throw new Error(`Drawing ${id} does not exist`);
     }
-    const updated: DrawingMeta = { ...existing, name, updatedAt: Date.now() };
-    await Promise.all([tx.store.put(updated), tx.done]);
+    const folderStillExists =
+      existing.folderId !== null && !!(await tx.objectStore("folders").get(existing.folderId));
+    const updated: DrawingMeta = {
+      ...existing,
+      deletedAt: null,
+      folderId: folderStillExists ? existing.folderId : null,
+    };
+    await Promise.all([tx.objectStore("meta").put(updated), tx.done]);
     return updated;
-  }
-
-  async duplicate(id: DrawingId): Promise<DrawingMeta> {
-    const [meta, content] = await Promise.all([this.getMeta(id), this.get(id)]);
-    if (!meta || !content) throw new Error(`Drawing ${id} does not exist`);
-    return this.create(`${meta.name} copy`, content, meta.folderId);
-  }
-
-  async delete(id: DrawingId): Promise<void> {
-    const tx = this.db.transaction(["meta", "scenes", "files"], "readwrite");
-    const filesStore = tx.objectStore("files");
-    const keys = await filesStore.index("by-drawing").getAllKeys(id);
-    await Promise.all([
-      tx.objectStore("meta").delete(id),
-      tx.objectStore("scenes").delete(id),
-      ...keys.map((key) => filesStore.delete(key)),
-      tx.done,
-    ]);
   }
 
   async moveDrawing(id: DrawingId, folderId: FolderId | null): Promise<DrawingMeta> {
@@ -158,6 +246,105 @@ export class LocalDrawingRepository implements LibraryRepository {
     const updated: DrawingMeta = { ...existing, folderId };
     await Promise.all([tx.objectStore("meta").put(updated), tx.done]);
     return updated;
+  }
+
+  async duplicate(id: DrawingId): Promise<DrawingMeta> {
+    const [meta, content] = await Promise.all([this.getMeta(id), this.get(id)]);
+    if (!meta || !content) throw new Error(`Drawing ${id} does not exist`);
+    return this.create(`${meta.name} copy`, content, meta.folderId);
+  }
+
+  async delete(id: DrawingId): Promise<void> {
+    await this.deletePermanently([id]);
+  }
+
+  async purgeTrashedBefore(timestamp: number): Promise<number> {
+    const trashed = await this.listTrashed();
+    const expired = trashed.filter((meta) => (meta.deletedAt ?? 0) < timestamp);
+    await this.deletePermanently(expired.map((meta) => meta.id));
+    return expired.length;
+  }
+
+  async listCheckpoints(drawingId: DrawingId): Promise<CheckpointMeta[]> {
+    const all = await this.db.getAllFromIndex("checkpoints", "by-drawing", drawingId);
+    return all
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map(({ id, createdAt, kind, label, elementCount }) => ({
+        id,
+        drawingId,
+        createdAt,
+        kind,
+        label,
+        elementCount,
+      }));
+  }
+
+  async createCheckpoint(drawingId: DrawingId, label?: string): Promise<CheckpointMeta> {
+    const tx = this.db.transaction(["scenes", "files", "checkpoints"], "readwrite");
+    const checkpoint = await this.snapshotCurrent(
+      {
+        getScene: (id) => tx.objectStore("scenes").get(id),
+        getFiles: (id) => tx.objectStore("files").index("by-drawing").getAll(id),
+        putCheckpoint: (value) => tx.objectStore("checkpoints").put(value),
+      },
+      drawingId,
+      "manual",
+      label ?? null,
+    );
+    if (!checkpoint) {
+      await tx.done.catch(() => undefined);
+      throw new Error(`Drawing ${drawingId} does not exist`);
+    }
+    await tx.done;
+    return {
+      id: checkpoint.id,
+      drawingId: checkpoint.drawingId,
+      createdAt: checkpoint.createdAt,
+      kind: checkpoint.kind,
+      label: checkpoint.label,
+      elementCount: checkpoint.elementCount,
+    };
+  }
+
+  async restoreCheckpoint(id: CheckpointId): Promise<DrawingId> {
+    const tx = this.db.transaction(["meta", "scenes", "files", "checkpoints"], "readwrite");
+    const checkpoint = await tx.objectStore("checkpoints").get(id);
+    if (!checkpoint) {
+      await tx.done.catch(() => undefined);
+      throw new Error("Checkpoint does not exist");
+    }
+    const drawingId = checkpoint.drawingId;
+    const currentScene = await tx.objectStore("scenes").get(drawingId);
+    if (currentScene !== undefined && currentScene !== checkpoint.scene) {
+      await this.snapshotCurrent(
+        {
+          getScene: async () => currentScene,
+          getFiles: (fileOwner) => tx.objectStore("files").index("by-drawing").getAll(fileOwner),
+          putCheckpoint: (value) => tx.objectStore("checkpoints").put(value),
+        },
+        drawingId,
+        "auto",
+        "Before restore",
+      );
+    }
+
+    const filesStore = tx.objectStore("files");
+    const currentKeys = await filesStore.index("by-drawing").getAllKeys(drawingId);
+    const meta = await tx.objectStore("meta").get(drawingId);
+    await Promise.all([
+      tx.objectStore("scenes").put(checkpoint.scene, drawingId),
+      ...currentKeys.map((key) => filesStore.delete(key)),
+      ...checkpoint.files.map((file) => filesStore.put({ drawingId, fileId: file.id, data: file })),
+      meta
+        ? tx.objectStore("meta").put({ ...meta, updatedAt: Date.now(), thumbnail: null })
+        : Promise.resolve(),
+      tx.done,
+    ]);
+    return drawingId;
+  }
+
+  async deleteCheckpoint(id: CheckpointId): Promise<void> {
+    await this.db.delete("checkpoints", id);
   }
 
   listFolders(): Promise<FolderMeta[]> {
@@ -206,21 +393,75 @@ export class LocalDrawingRepository implements LibraryRepository {
   }
 
   async deleteFolder(id: FolderId): Promise<void> {
-    const tx = this.db.transaction(["folders", "meta", "scenes", "files"], "readwrite");
+    const tx = this.db.transaction(["folders", "meta"], "readwrite");
     const folders = await tx.objectStore("folders").getAll();
     const doomed = descendantIds(folders, id);
     const drawings = (await tx.objectStore("meta").getAll()).filter(
-      (meta) => meta.folderId !== null && doomed.has(meta.folderId),
+      (meta) => meta.folderId !== null && doomed.has(meta.folderId) && !isTrashed(meta),
     );
-    const filesStore = tx.objectStore("files");
+    const now = Date.now();
     const operations: Promise<unknown>[] = [tx.done];
     for (const folderId of doomed) operations.push(tx.objectStore("folders").delete(folderId));
     for (const drawing of drawings) {
-      operations.push(tx.objectStore("meta").delete(drawing.id));
-      operations.push(tx.objectStore("scenes").delete(drawing.id));
-      const keys = await filesStore.index("by-drawing").getAllKeys(drawing.id);
-      for (const key of keys) operations.push(filesStore.delete(key));
+      operations.push(tx.objectStore("meta").put({ ...drawing, deletedAt: now }));
     }
     await Promise.all(operations);
+  }
+
+  private async updateMeta(
+    id: DrawingId,
+    change: (existing: DrawingMeta) => DrawingMeta,
+  ): Promise<DrawingMeta> {
+    const tx = this.db.transaction("meta", "readwrite");
+    const existing = await tx.store.get(id);
+    if (!existing) {
+      await tx.done.catch(() => undefined);
+      throw new Error(`Drawing ${id} does not exist`);
+    }
+    const updated = change(existing);
+    await Promise.all([tx.store.put(updated), tx.done]);
+    return updated;
+  }
+
+  private async deletePermanently(ids: readonly DrawingId[]): Promise<void> {
+    if (ids.length === 0) return;
+    const tx = this.db.transaction(["meta", "scenes", "files", "checkpoints"], "readwrite");
+    const filesStore = tx.objectStore("files");
+    const checkpointStore = tx.objectStore("checkpoints");
+    const operations: Promise<unknown>[] = [tx.done];
+    for (const id of ids) {
+      operations.push(tx.objectStore("meta").delete(id), tx.objectStore("scenes").delete(id));
+      for (const key of await filesStore.index("by-drawing").getAllKeys(id)) {
+        operations.push(filesStore.delete(key));
+      }
+      for (const key of await checkpointStore.index("by-drawing").getAllKeys(id)) {
+        operations.push(checkpointStore.delete(key));
+      }
+    }
+    await Promise.all(operations);
+  }
+
+  private async snapshotCurrent(
+    stores: SnapshotStores,
+    drawingId: DrawingId,
+    kind: CheckpointKind,
+    label: string | null,
+  ): Promise<StoredCheckpoint | null> {
+    const scene = await stores.getScene(drawingId);
+    if (scene === undefined) return null;
+    const referenced = referencedInScene(scene);
+    const stored = await stores.getFiles(drawingId);
+    const checkpoint: StoredCheckpoint = {
+      id: newCheckpointId(),
+      drawingId,
+      createdAt: Date.now(),
+      kind,
+      label,
+      elementCount: countLiveElements(scene),
+      scene,
+      files: stored.filter((file) => referenced.has(file.fileId)).map((file) => file.data),
+    };
+    await stores.putCheckpoint(checkpoint);
+    return checkpoint;
   }
 }
