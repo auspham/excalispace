@@ -543,3 +543,11 @@
   cursor: none;
   touch-action: none;
 }
+
+.history-main {
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

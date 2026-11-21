@@ -1,4 +1,4 @@
-import { ChevronRight, Folder, FolderOpen, MoreHorizontal, PencilLine } from "lucide-react";
+import { ChevronRight, Folder, FolderOpen, File, MoreHorizontal } from "lucide-react";
 import { type CSSProperties, createContext, useContext, useState } from "react";
 import { NavLink, useMatch } from "react-router";
 import type { DrawingMeta } from "../domain/drawing";
@@ -172,7 +172,7 @@ export function DrawingRow({ meta, depth }: { meta: DrawingMeta; depth: number }
         <span className="tree-chevron spacer" />
         {isRenaming ? (
           <span className="tree-link">
-            <PencilLine size={16} strokeWidth={1.75} className="tree-icon" />
+            <File size={16} strokeWidth={1.75} className="tree-icon" />
             <InlineRename
               initial={meta.name}
               onDone={(name) => {
@@ -189,7 +189,7 @@ export function DrawingRow({ meta, depth }: { meta: DrawingMeta; depth: number }
             draggable={false}
             onClick={tree.onNavigate}
           >
-            <PencilLine size={16} strokeWidth={1.75} className="tree-icon" />
+            <File size={16} strokeWidth={1.75} className="tree-icon" />
             <span className="tree-name">{meta.name}</span>
           </NavLink>
         )}

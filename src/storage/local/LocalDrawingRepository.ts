@@ -283,6 +283,14 @@ export class LocalDrawingRepository implements LibraryRepository {
       }));
   }
 
+  async getCheckpoint(id: CheckpointId): Promise<DrawingContent | null> {
+    const checkpoint = await this.db.get("checkpoints", id);
+    if (!checkpoint) return null;
+    const files: BinaryFiles = {};
+    for (const file of checkpoint.files) files[file.id] = file;
+    return fromPersistedScene(checkpoint.scene, files);
+  }
+
   async createCheckpoint(drawingId: DrawingId, label?: string): Promise<CheckpointMeta> {
     const tx = this.db.transaction(["scenes", "files", "checkpoints"], "readwrite");
     const checkpoint = await this.snapshotCurrent(

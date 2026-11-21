@@ -218,6 +218,27 @@ describe("checkpoints", () => {
     expect((await repo.getMeta(meta.id))?.thumbnail).toBeNull();
   });
 
+  it("reads a checkpoint's content without changing the drawing", async () => {
+    const meta = await repo.create("d");
+    await repo.saveContent(meta.id, {
+      elements: [image("e1", "f1")],
+      appState: appState("#abcdef"),
+      files: filesOf("f1"),
+    });
+    const [checkpoint] = await repo.listCheckpoints(meta.id);
+    await save(meta.id, 5);
+
+    const content = await repo.getCheckpoint(checkpoint?.id as never);
+    expect(content?.elements).toHaveLength(1);
+    expect(content?.files["f1"]).toBeDefined();
+    expect(content?.appState.viewBackgroundColor).toBe("#abcdef");
+    expect((await repo.get(meta.id))?.elements[0]).toMatchObject({ type: "rectangle" });
+  });
+
+  it("returns null when reading a checkpoint that does not exist", async () => {
+    expect(await repo.getCheckpoint("nope" as never)).toBeNull();
+  });
+
   it("deletes a single checkpoint", async () => {
     const meta = await repo.create("d");
     await save(meta.id, 1);

@@ -1,9 +1,10 @@
-import { Flag, History, RotateCcw, Trash2, X } from "lucide-react";
+import { Eye, Flag, History, RotateCcw, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { CheckpointMeta } from "../../domain/checkpoint";
 import type { DrawingId } from "../../domain/drawing";
 import { formatRelativeTime } from "../../shared/time";
 import { useRepository } from "../../storage/RepositoryContext";
+import { CheckpointPreview } from "./CheckpointPreview";
 import type { SaveController } from "./SaveController";
 
 interface HistoryPanelProps {
@@ -20,6 +21,7 @@ export function HistoryPanel({ drawingId, controller, onRestored, onClose }: His
   const repository = useRepository();
   const [checkpoints, setCheckpoints] = useState<CheckpointMeta[] | null>(null);
   const [label, setLabel] = useState("");
+  const [previewId, setPreviewId] = useState<CheckpointMeta["id"] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -46,8 +48,11 @@ export function HistoryPanel({ drawingId, controller, onRestored, onClose }: His
     if (!window.confirm(message)) return;
     await controller.flush();
     await repository.restoreCheckpoint(checkpoint.id);
+    setPreviewId(null);
     onRestored();
   };
+
+  const previewIndex = checkpoints?.findIndex((checkpoint) => checkpoint.id === previewId) ?? -1;
 
   return (
     <aside className="history-panel" aria-label="Version history">
@@ -94,7 +99,12 @@ export function HistoryPanel({ drawingId, controller, onRestored, onClose }: His
                 <History size={13} strokeWidth={1.75} />
               )}
             </span>
-            <div className="history-text">
+            <button
+              type="button"
+              className="history-text history-main"
+              onClick={() => setPreviewId(checkpoint.id)}
+              title="Preview this version"
+            >
               <span className="history-title">
                 {checkpoint.label ?? (checkpoint.kind === "manual" ? "Checkpoint" : "Autosave")}
               </span>
@@ -102,7 +112,16 @@ export function HistoryPanel({ drawingId, controller, onRestored, onClose }: His
                 {formatRelativeTime(checkpoint.createdAt)} · {checkpoint.elementCount}{" "}
                 {checkpoint.elementCount === 1 ? "element" : "elements"}
               </span>
-            </div>
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => setPreviewId(checkpoint.id)}
+              aria-label={`Preview version from ${formatAbsolute(checkpoint.createdAt)}`}
+              title="Preview"
+            >
+              <Eye size={15} strokeWidth={1.75} />
+            </button>
             <button
               type="button"
               className="icon-button"
@@ -124,6 +143,15 @@ export function HistoryPanel({ drawingId, controller, onRestored, onClose }: His
           </li>
         ))}
       </ul>
+      {checkpoints && previewIndex >= 0 && (
+        <CheckpointPreview
+          checkpoints={checkpoints}
+          index={previewIndex}
+          onNavigate={(next) => setPreviewId(checkpoints[next]?.id ?? null)}
+          onRestore={(checkpoint) => void restore(checkpoint)}
+          onClose={() => setPreviewId(null)}
+        />
+      )}
     </aside>
   );
 }

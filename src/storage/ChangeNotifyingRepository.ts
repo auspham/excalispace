@@ -27,6 +27,10 @@ export class ChangeNotifyingRepository implements ObservableLibraryRepository {
     return this.inner.listTrashed();
   }
 
+  getCheckpoint(id: CheckpointId): Promise<DrawingContent | null> {
+    return this.inner.getCheckpoint(id);
+  }
+
   listCheckpoints(drawingId: DrawingId): Promise<CheckpointMeta[]> {
     return this.inner.listCheckpoints(drawingId);
   }

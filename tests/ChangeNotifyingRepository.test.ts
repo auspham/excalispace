@@ -20,6 +20,7 @@ const makeInner = (): LibraryRepository =>
     listFolders: vi.fn().mockResolvedValue([]),
     listTrashed: vi.fn().mockResolvedValue([]),
     listCheckpoints: vi.fn().mockResolvedValue([]),
+    getCheckpoint: vi.fn().mockResolvedValue(null),
     setFavorite: vi.fn().mockResolvedValue({ id: ID }),
     setThumbnail: vi.fn().mockResolvedValue({ id: ID }),
     trash: vi.fn().mockResolvedValue({ id: ID }),
@@ -74,6 +75,7 @@ describe("ChangeNotifyingRepository", () => {
     await repo.listFolders();
     await repo.listTrashed();
     await repo.listCheckpoints(ID);
+    await repo.getCheckpoint("c1" as never);
     expect(listener).not.toHaveBeenCalled();
 
     unsubscribe();
