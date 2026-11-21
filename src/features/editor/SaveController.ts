@@ -89,6 +89,22 @@ export class SaveController {
     await this.enqueueSave(true);
   };
 
+  refreshThumbnail = (): Promise<void> => {
+    this.chain = this.chain.then(async () => {
+      const snapshot = this.latest;
+      if (!snapshot) return;
+      const thumbnail = await this.maybeThumbnail(snapshot, true);
+      if (!thumbnail) return;
+      try {
+        await this.repo.setThumbnail(this.id, thumbnail);
+        this.lastThumbnailAt = this.now();
+      } catch {
+        return;
+      }
+    });
+    return this.chain;
+  };
+
   private enqueueSave(forceThumbnail: boolean): Promise<void> {
     this.chain = this.chain.then(() => this.save(forceThumbnail));
     return this.chain;

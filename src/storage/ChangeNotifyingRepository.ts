@@ -67,6 +67,10 @@ export class ChangeNotifyingRepository implements ObservableLibraryRepository {
     return this.notify(this.inner.setFavorite(id, favorite));
   }
 
+  setThumbnail(id: DrawingId, thumbnail: Blob): Promise<DrawingMeta> {
+    return this.notify(this.inner.setThumbnail(id, thumbnail));
+  }
+
   trash(id: DrawingId): Promise<DrawingMeta> {
     return this.notify(this.inner.trash(id));
   }

@@ -11,6 +11,7 @@ export interface DrawingRepository {
   rename(id: DrawingId, name: string): Promise<DrawingMeta>;
   moveDrawing(id: DrawingId, folderId: FolderId | null): Promise<DrawingMeta>;
   setFavorite(id: DrawingId, favorite: boolean): Promise<DrawingMeta>;
+  setThumbnail(id: DrawingId, thumbnail: Blob): Promise<DrawingMeta>;
   duplicate(id: DrawingId): Promise<DrawingMeta>;
   trash(id: DrawingId): Promise<DrawingMeta>;
   restore(id: DrawingId): Promise<DrawingMeta>;

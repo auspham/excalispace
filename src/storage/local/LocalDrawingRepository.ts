@@ -210,6 +210,10 @@ export class LocalDrawingRepository implements LibraryRepository {
     return this.updateMeta(id, (existing) => ({ ...existing, favorite }));
   }
 
+  async setThumbnail(id: DrawingId, thumbnail: Blob): Promise<DrawingMeta> {
+    return this.updateMeta(id, (existing) => ({ ...existing, thumbnail }));
+  }
+
   async trash(id: DrawingId): Promise<DrawingMeta> {
     return this.updateMeta(id, (existing) => ({ ...existing, deletedAt: Date.now() }));
   }

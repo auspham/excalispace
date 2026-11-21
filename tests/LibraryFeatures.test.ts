@@ -48,6 +48,16 @@ describe("favorites", () => {
   });
 });
 
+describe("thumbnails", () => {
+  it("sets a thumbnail without changing the last edited time", async () => {
+    const meta = await repo.create("t");
+    const blob = new Uint8Array([9]) as unknown as Blob;
+    const updated = await repo.setThumbnail(meta.id, blob);
+    expect(updated.updatedAt).toBe(meta.updatedAt);
+    expect(Array.from(updated.thumbnail as unknown as Uint8Array)).toEqual([9]);
+  });
+});
+
 describe("trash", () => {
   it("moves a drawing out of the library and into the trash", async () => {
     const keep = await repo.create("keep");

@@ -5,11 +5,12 @@ import type { DrawingContent, DrawingId, DrawingMeta } from "../../domain/drawin
 import { useSettings } from "../../shared/settings";
 import { useShell } from "../../shell/ShellContext";
 import { SidebarToggle } from "../../shell/SidebarToggle";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, History } from "lucide-react";
 import { pathTo } from "../../domain/folderTree";
 import { useLibrary } from "../library/LibraryContext";
 import { useRepository } from "../../storage/RepositoryContext";
 import { EditorMainMenu } from "./EditorMainMenu";
+import { HistoryPanel } from "./HistoryPanel";
 import { SaveController } from "./SaveController";
 import { SaveStatusBadge } from "./SaveStatusBadge";
 import { generateThumbnail } from "./thumbnail";
@@ -22,10 +23,17 @@ interface LoadedDrawing {
 
 export function EditorPage() {
   const { drawingId } = useParams();
-  return <DrawingLoader key={drawingId} drawingId={drawingId as DrawingId} />;
+  const [reloadKey, setReloadKey] = useState(0);
+  return (
+    <DrawingLoader
+      key={`${drawingId}:${reloadKey}`}
+      drawingId={drawingId as DrawingId}
+      onReload={() => setReloadKey((key) => key + 1)}
+    />
+  );
 }
 
-function DrawingLoader({ drawingId }: { drawingId: DrawingId }) {
+function DrawingLoader({ drawingId, onReload }: { drawingId: DrawingId; onReload: () => void }) {
   const repository = useRepository();
   const { restoreDrawing } = useLibrary();
   const [loaded, setLoaded] = useState<LoadedDrawing | "missing" | null>(null);
@@ -70,15 +78,23 @@ function DrawingLoader({ drawingId }: { drawingId: DrawingId }) {
       </div>
     );
   }
-  return <Editor key={loaded.meta.id} initialMeta={loaded.meta} content={loaded.content} />;
+  return (
+    <Editor
+      key={loaded.meta.id}
+      initialMeta={loaded.meta}
+      content={loaded.content}
+      onReload={onReload}
+    />
+  );
 }
 
 interface EditorProps {
   initialMeta: DrawingMeta;
   content: DrawingContent;
+  onReload: () => void;
 }
 
-function Editor({ initialMeta, content }: EditorProps) {
+function Editor({ initialMeta, content, onReload }: EditorProps) {
   const repository = useRepository();
   const { drawings, folders } = useLibrary();
   const { canvasTheme, setCanvasPreference } = useSettings();
@@ -97,6 +113,7 @@ function Editor({ initialMeta, content }: EditorProps) {
       }),
   );
   const status = useSaveStatus(controller);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const initialData = useMemo(
     () => ({
@@ -107,6 +124,14 @@ function Editor({ initialMeta, content }: EditorProps) {
     }),
     [content],
   );
+
+  useEffect(() => {
+    if (initialMeta.thumbnail !== null || !content.elements.some((element) => !element.isDeleted)) {
+      return;
+    }
+    const timer = setTimeout(() => void controller.refreshThumbnail(), 1500);
+    return () => clearTimeout(timer);
+  }, [controller, initialMeta.thumbnail, content.elements]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -162,28 +187,48 @@ function Editor({ initialMeta, content }: EditorProps) {
             </h1>
           </span>
         </nav>
+        <button
+          type="button"
+          className={`icon-button${historyOpen ? " pressed" : ""}`}
+          onClick={() => setHistoryOpen((open) => !open)}
+          aria-label="Version history"
+          aria-pressed={historyOpen}
+          title="Version history"
+        >
+          <History size={17} strokeWidth={1.75} />
+        </button>
         <SaveStatusBadge status={status} onRetry={() => void controller.flush()} />
       </header>
-      <div className="editor-canvas">
-        <Excalidraw
-          initialData={initialData}
-          onChange={controller.onChange}
-          theme={canvasTheme}
-          name={name}
-          UIOptions={{
-            canvasActions: { saveToActiveFile: false, loadScene: false, toggleTheme: true },
-          }}
-        >
-          <EditorMainMenu
-            onSave={() => void controller.flush()}
-            onThemeChange={setCanvasPreference}
-            onOpenSettings={openSettings}
+      <div className="editor-body">
+        <div className="editor-canvas">
+          <Excalidraw
+            initialData={initialData}
+            onChange={controller.onChange}
+            theme={canvasTheme}
+            name={name}
+            UIOptions={{
+              canvasActions: { saveToActiveFile: false, loadScene: false, toggleTheme: true },
+            }}
+          >
+            <EditorMainMenu
+              onSave={() => void controller.flush()}
+              onThemeChange={setCanvasPreference}
+              onOpenSettings={openSettings}
+            />
+            <WelcomeScreen>
+              <WelcomeScreen.Hints.MenuHint />
+              <WelcomeScreen.Hints.ToolbarHint />
+            </WelcomeScreen>
+          </Excalidraw>
+        </div>
+        {historyOpen && (
+          <HistoryPanel
+            drawingId={initialMeta.id}
+            controller={controller}
+            onRestored={onReload}
+            onClose={() => setHistoryOpen(false)}
           />
-          <WelcomeScreen>
-            <WelcomeScreen.Hints.MenuHint />
-            <WelcomeScreen.Hints.ToolbarHint />
-          </WelcomeScreen>
-        </Excalidraw>
+        )}
       </div>
     </div>
   );

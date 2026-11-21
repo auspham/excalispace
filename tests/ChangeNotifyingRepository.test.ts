@@ -21,6 +21,7 @@ const makeInner = (): LibraryRepository =>
     listTrashed: vi.fn().mockResolvedValue([]),
     listCheckpoints: vi.fn().mockResolvedValue([]),
     setFavorite: vi.fn().mockResolvedValue({ id: ID }),
+    setThumbnail: vi.fn().mockResolvedValue({ id: ID }),
     trash: vi.fn().mockResolvedValue({ id: ID }),
     restore: vi.fn().mockResolvedValue({ id: ID }),
     purgeTrashedBefore: vi.fn().mockResolvedValue(0),
@@ -51,6 +52,7 @@ describe("ChangeNotifyingRepository", () => {
     await repo.moveFolder(folderId, null);
     await repo.deleteFolder(folderId);
     await repo.setFavorite(ID, true);
+    await repo.setThumbnail(ID, new Blob());
     await repo.trash(ID);
     await repo.restore(ID);
     await repo.purgeTrashedBefore(0);
@@ -58,7 +60,7 @@ describe("ChangeNotifyingRepository", () => {
     await repo.restoreCheckpoint("c1" as never);
     await repo.deleteCheckpoint("c1" as never);
 
-    expect(listener).toHaveBeenCalledTimes(17);
+    expect(listener).toHaveBeenCalledTimes(18);
   });
 
   it("does not notify on reads or after unsubscribe", async () => {

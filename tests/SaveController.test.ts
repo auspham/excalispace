@@ -211,3 +211,38 @@ describe("SaveController", () => {
     expect(generateThumbnail).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("SaveController.refreshThumbnail", () => {
+  it("stores a thumbnail for the latest scene without saving content", async () => {
+    const saveContent = vi.fn().mockResolvedValue({});
+    const setThumbnail = vi.fn().mockResolvedValue({});
+    const generateThumbnail = vi.fn().mockResolvedValue(new Uint8Array([1]));
+    const repo = { saveContent, setThumbnail } as unknown as DrawingRepository;
+    const controller = new SaveController({
+      repo,
+      id: ID,
+      baseline: emptyBaseline(),
+      debounceMs: 1000,
+      generateThumbnail,
+    });
+    controller.onChange([rect("a")], appState(), {});
+    await controller.refreshThumbnail();
+    expect(setThumbnail).toHaveBeenCalledTimes(1);
+    expect(saveContent).not.toHaveBeenCalled();
+  });
+
+  it("does nothing before the first change and when no thumbnail is produced", async () => {
+    const setThumbnail = vi.fn();
+    const repo = { saveContent: vi.fn(), setThumbnail } as unknown as DrawingRepository;
+    const controller = new SaveController({
+      repo,
+      id: ID,
+      baseline: emptyBaseline(),
+      generateThumbnail: vi.fn().mockResolvedValue(undefined),
+    });
+    await controller.refreshThumbnail();
+    controller.onChange([rect("a")], appState(), {});
+    await controller.refreshThumbnail();
+    expect(setThumbnail).not.toHaveBeenCalled();
+  });
+});
