@@ -1,0 +1,193 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type DrawingContent, type DrawingId, SaveStatus } from "../src/domain/drawing";
+import { SaveController } from "../src/features/editor/SaveController";
+import type { DrawingRepository } from "../src/storage/DrawingRepository";
+import { appState, filesOf, image, rect } from "./helpers";
+
+vi.mock("@excalidraw/excalidraw", async () => (await import("./excalidrawMock")).excalidrawMock);
+
+const ID = "drawing-1" as DrawingId;
+
+const emptyBaseline = (): DrawingContent => ({ elements: [], appState: appState(), files: {} });
+
+const makeRepo = (saveContent = vi.fn().mockResolvedValue({})): DrawingRepository =>
+  ({ saveContent }) as unknown as DrawingRepository;
+
+const makeController = (repo: DrawingRepository, baseline: DrawingContent = emptyBaseline()) =>
+  new SaveController({ repo, id: ID, baseline, debounceMs: 1000 });
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("SaveController", () => {
+  it("does not write when the mount-time onChange carries no edits", async () => {
+    const saveContent = vi.fn();
+    const baseline: DrawingContent = {
+      elements: [rect("a")],
+      appState: appState(),
+      files: {},
+    };
+    const controller = makeController(makeRepo(saveContent), baseline);
+    controller.onChange(baseline.elements, appState(), {});
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(saveContent).not.toHaveBeenCalled();
+    expect(controller.getStatus()).toBe(SaveStatus.Saved);
+  });
+
+  it("saves an image file that arrives on a later tick than its element", async () => {
+    const saveContent = vi.fn().mockResolvedValue({});
+    const controller = makeController(makeRepo(saveContent));
+    const elements = [image("e1", "f1")];
+
+    controller.onChange(elements, appState(), {});
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+
+    controller.onChange(elements, appState(), filesOf("f1"));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(saveContent).toHaveBeenCalledTimes(2);
+    expect(saveContent.mock.calls[1]?.[1].files).toHaveProperty("f1");
+  });
+
+  it("coalesces rapid edits into one save", async () => {
+    const saveContent = vi.fn().mockResolvedValue({});
+    const controller = makeController(makeRepo(saveContent));
+    controller.onChange([rect("a", 1)], appState(), {});
+    await vi.advanceTimersByTimeAsync(400);
+    controller.onChange([rect("a", 2)], appState(), {});
+    await vi.advanceTimersByTimeAsync(400);
+    controller.onChange([rect("a", 3)], appState(), {});
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+    expect(saveContent.mock.calls[0]?.[1].elements[0]).toMatchObject({ version: 3 });
+  });
+
+  it("ignores appState changes that the serializer drops", async () => {
+    const saveContent = vi.fn().mockResolvedValue({});
+    const controller = makeController(makeRepo(saveContent));
+    const volatile = { viewBackgroundColor: "#ffffff", scrollX: 120, zoom: 2 };
+    controller.onChange([], volatile as never, {});
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(saveContent).not.toHaveBeenCalled();
+  });
+
+  it("saves persisted appState changes such as the background colour", async () => {
+    const saveContent = vi.fn().mockResolvedValue({});
+    const controller = makeController(makeRepo(saveContent));
+    controller.onChange([], appState("#000000"), {});
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("flush saves immediately without waiting for the debounce", async () => {
+    const saveContent = vi.fn().mockResolvedValue({});
+    const controller = makeController(makeRepo(saveContent));
+    controller.onChange([rect("a")], appState(), {});
+    await controller.flush();
+    expect(saveContent).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("never runs two saves at once", async () => {
+    let active = 0;
+    let maxActive = 0;
+    const saveContent = vi.fn().mockImplementation(async () => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      active -= 1;
+      return {};
+    });
+    const controller = makeController(makeRepo(saveContent));
+
+    controller.onChange([rect("a", 1)], appState(), {});
+    const first = controller.flush();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(active).toBe(1);
+
+    controller.onChange([rect("a", 2)], appState(), {});
+    const second = controller.flush();
+    await vi.advanceTimersByTimeAsync(2000);
+    await Promise.all([first, second]);
+
+    expect(maxActive).toBe(1);
+    expect(saveContent).toHaveBeenCalledTimes(2);
+    expect(saveContent.mock.calls[1]?.[1].elements[0]).toMatchObject({ version: 2 });
+  });
+
+  it("collapses queued saves into one when nothing changed between them", async () => {
+    const saveContent = vi.fn().mockResolvedValue({});
+    const controller = makeController(makeRepo(saveContent));
+    controller.onChange([rect("a", 1)], appState(), {});
+    const first = controller.flush();
+    controller.onChange([rect("a", 2)], appState(), {});
+    const second = controller.flush();
+    await Promise.all([first, second]);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+    expect(saveContent.mock.calls[0]?.[1].elements[0]).toMatchObject({ version: 2 });
+  });
+
+  it("walks through Dirty, Saving and Saved", async () => {
+    let release: () => void = () => undefined;
+    const saveContent = vi
+      .fn()
+      .mockImplementation(() => new Promise((resolve) => (release = () => resolve({}))));
+    const controller = makeController(makeRepo(saveContent));
+    const seen: SaveStatus[] = [];
+    controller.subscribe(() => seen.push(controller.getStatus()));
+
+    controller.onChange([rect("a")], appState(), {});
+    expect(controller.getStatus()).toBe(SaveStatus.Dirty);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(controller.getStatus()).toBe(SaveStatus.Saving);
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(controller.getStatus()).toBe(SaveStatus.Saved);
+    expect(seen).toEqual([SaveStatus.Dirty, SaveStatus.Saving, SaveStatus.Saved]);
+  });
+
+  it("reports Error when the repository rejects and recovers on the next flush", async () => {
+    const saveContent = vi.fn().mockRejectedValueOnce(new Error("quota")).mockResolvedValue({});
+    const controller = makeController(makeRepo(saveContent));
+    controller.onChange([rect("a")], appState(), {});
+    await controller.flush();
+    expect(controller.getStatus()).toBe(SaveStatus.Error);
+
+    await controller.flush();
+    expect(saveContent).toHaveBeenCalledTimes(2);
+    expect(controller.getStatus()).toBe(SaveStatus.Saved);
+  });
+
+  it("generates a thumbnail on flush and throttles it during autosave", async () => {
+    const saveContent = vi.fn().mockResolvedValue({});
+    const generateThumbnail = vi.fn().mockResolvedValue(new Uint8Array([1]));
+    const controller = new SaveController({
+      repo: makeRepo(saveContent),
+      id: ID,
+      baseline: emptyBaseline(),
+      debounceMs: 1000,
+      thumbnailIntervalMs: 10_000,
+      generateThumbnail,
+    });
+
+    controller.onChange([rect("a", 1)], appState(), {});
+    await controller.flush();
+    expect(generateThumbnail).toHaveBeenCalledTimes(1);
+
+    controller.onChange([rect("a", 2)], appState(), {});
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(saveContent).toHaveBeenCalledTimes(2);
+    expect(generateThumbnail).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    controller.onChange([rect("a", 3)], appState(), {});
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(generateThumbnail).toHaveBeenCalledTimes(2);
+  });
+});

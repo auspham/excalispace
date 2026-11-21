@@ -1,0 +1,27 @@
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
+import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
+
+export type DrawingId = string & { readonly __brand: "DrawingId" };
+
+export const newDrawingId = (): DrawingId => crypto.randomUUID() as DrawingId;
+
+export interface DrawingMeta {
+  id: DrawingId;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  thumbnail: Blob | null;
+}
+
+export interface DrawingContent {
+  elements: readonly ExcalidrawElement[];
+  appState: Partial<AppState>;
+  files: BinaryFiles;
+}
+
+export enum SaveStatus {
+  Saved = "saved",
+  Dirty = "dirty",
+  Saving = "saving",
+  Error = "error",
+}
