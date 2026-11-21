@@ -330,3 +330,49 @@ describe("saving on stroke release", () => {
     expect(saveContent).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("tool style changes", () => {
+  const styled = (overrides: Record<string, unknown> = {}) =>
+    ({
+      viewBackgroundColor: "#ffffff",
+      currentItemFontFamily: 5,
+      currentItemArrowType: "round",
+      ...overrides,
+    }) as never;
+
+  it("saves a change to the arrow or text style even though no element changed", async () => {
+    const saveContent = vi.fn().mockResolvedValue({});
+    const controller = makeController(makeRepo(saveContent));
+    controller.onChange([], styled(), {});
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(saveContent).toHaveBeenCalledTimes(1);
+
+    controller.onChange([], styled({ currentItemArrowType: "elbow" }), {});
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(saveContent).toHaveBeenCalledTimes(2);
+    expect(saveContent.mock.calls[1]?.[1].appState).toMatchObject({
+      currentItemArrowType: "elbow",
+    });
+  });
+
+  it("does not save when the style is unchanged since opening the drawing", async () => {
+    const saveContent = vi.fn().mockResolvedValue({});
+    const baseline = { elements: [], appState: styled(), files: {} };
+    const controller = new SaveController({
+      repo: makeRepo(saveContent),
+      id: ID,
+      baseline,
+      debounceMs: 1000,
+    });
+    controller.onChange([], styled(), {});
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(saveContent).not.toHaveBeenCalled();
+  });
+
+  it("marks the drawing as having unsaved changes as soon as the style changes", async () => {
+    const baseline = { elements: [], appState: styled(), files: {} };
+    const controller = new SaveController({ repo: makeRepo(), id: ID, baseline, debounceMs: 1000 });
+    controller.onChange([], styled({ currentItemFontFamily: 8 }), {});
+    expect(controller.getStatus()).toBe(SaveStatus.Dirty);
+  });
+});

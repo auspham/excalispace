@@ -2,11 +2,18 @@ import { getSceneVersion, restore, serializeAsJSON } from "@excalidraw/excalidra
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import type { DrawingContent } from "../domain/drawing";
+import { pickToolStyle } from "./toolStyle";
 
 export const toPersistedScene = (
   elements: readonly ExcalidrawElement[],
   appState: Partial<AppState>,
-): string => serializeAsJSON(elements, appState, {}, "local");
+): string => {
+  const serialized = JSON.parse(serializeAsJSON(elements, appState, {}, "local")) as {
+    appState?: Record<string, unknown>;
+  };
+  serialized.appState = { ...serialized.appState, ...pickToolStyle(appState) };
+  return JSON.stringify(serialized, null, 2);
+};
 
 export const fromPersistedScene = (json: string, files: BinaryFiles): DrawingContent => {
   const restored = restore(JSON.parse(json), null, null);
@@ -37,4 +44,4 @@ export const sceneSignal = (
   appState: Partial<AppState>,
   files: BinaryFiles,
 ): string =>
-  `${getSceneVersion(elements)}|${appState.viewBackgroundColor ?? ""}|${Object.keys(files).length}`;
+  `${getSceneVersion(elements)}|${appState.viewBackgroundColor ?? ""}|${Object.keys(files).length}|${JSON.stringify(pickToolStyle(appState))}`;

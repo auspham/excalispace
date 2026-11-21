@@ -479,3 +479,60 @@ describe("shared history files", () => {
     expect(safety.length).toBeLessThanOrEqual(MAX_SAFETY_SNAPSHOTS);
   });
 });
+
+describe("tool style in storage", () => {
+  const style = {
+    viewBackgroundColor: "#ffffff",
+    currentItemFontFamily: 8,
+    currentItemArrowType: "elbow",
+    currentItemEndArrowhead: "triangle",
+  } as never;
+
+  it("returns the configured style when the drawing is opened again", async () => {
+    const meta = await repo.create("styled");
+    await repo.saveContent(meta.id, { elements: [rect("a")], appState: style, files: {} });
+    const content = await repo.get(meta.id);
+    expect(content?.appState).toMatchObject({
+      currentItemFontFamily: 8,
+      currentItemArrowType: "elbow",
+      currentItemEndArrowhead: "triangle",
+    });
+  });
+
+  it("keeps each drawing's style separate", async () => {
+    const first = await repo.create("one");
+    const second = await repo.create("two");
+    await repo.saveContent(first.id, { elements: [], appState: style, files: {} });
+    await repo.saveContent(second.id, {
+      elements: [],
+      appState: {
+        ...(style as object),
+        currentItemArrowType: "round",
+        currentItemFontFamily: 5,
+      } as never,
+      files: {},
+    });
+    expect((await repo.get(first.id))?.appState.currentItemArrowType).toBe("elbow");
+    expect((await repo.get(second.id))?.appState.currentItemArrowType).toBe("round");
+  });
+
+  it("brings back the style a version was saved with when restoring it", async () => {
+    const meta = await repo.create("styled");
+    await repo.saveContent(meta.id, { elements: [rect("a")], appState: style, files: {} });
+    const pinned = await repo.createCheckpoint(meta.id, "elbow arrows");
+    await repo.saveContent(meta.id, {
+      elements: [rect("a")],
+      appState: { ...(style as object), currentItemArrowType: "round" } as never,
+      files: {},
+    });
+    await repo.restoreCheckpoint(pinned.id);
+    expect((await repo.get(meta.id))?.appState.currentItemArrowType).toBe("elbow");
+  });
+
+  it("keeps the style through duplicating a drawing", async () => {
+    const meta = await repo.create("styled");
+    await repo.saveContent(meta.id, { elements: [rect("a")], appState: style, files: {} });
+    const copy = await repo.duplicate(meta.id);
+    expect((await repo.get(copy.id))?.appState.currentItemFontFamily).toBe(8);
+  });
+});
