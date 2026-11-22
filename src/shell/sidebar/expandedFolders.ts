@@ -1,16 +1,21 @@
+import { z } from "zod";
+import { parseJson } from "../../shared/json";
 import type { FolderId, FolderMeta } from "../../domain/folder";
 import { pathTo } from "../../domain/folderTree";
 
 /** Where the set of folders the user has opened is remembered. */
 const STORAGE_KEY = "excalidraw-manager:expanded-folders";
 
+const storedIdsSchema = z
+  .array(z.unknown())
+  .transform((ids) => ids.filter((id): id is string => typeof id === "string"))
+  .catch([]);
+
 /** The folders the user had open, tolerating missing or corrupt storage. */
 export const readExpanded = (): FolderId[] => {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-    return Array.isArray(parsed)
-      ? (parsed.filter((id) => typeof id === "string") as FolderId[])
-      : [];
+    const stored = parseJson(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    return storedIdsSchema.parse(stored) as FolderId[];
   } catch {
     return [];
   }

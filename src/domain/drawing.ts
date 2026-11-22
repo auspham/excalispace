@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import type { FolderId } from "./folder";
@@ -48,7 +49,8 @@ export enum SaveStatus {
 }
 
 /** How drawings are ordered in the sidebar and in folders. */
-export type DrawingSort = "created" | "modified" | "name";
+export const drawingSortSchema = z.enum(["created", "modified", "name"]);
+export type DrawingSort = z.infer<typeof drawingSortSchema>;
 
 /** Returns a sorted copy. Names use natural order, so `a2` comes before `a10`. */
 export const sortDrawings = (drawings: readonly DrawingMeta[], sort: DrawingSort): DrawingMeta[] =>

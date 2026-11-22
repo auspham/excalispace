@@ -1,4 +1,6 @@
 import type { BinaryFileData } from "@excalidraw/excalidraw/types";
+import { z } from "zod";
+import { parseJson } from "../../shared/json";
 
 /** Marker that identifies a backup file, so import can tell a backup from an ordinary drawing. */
 export const BACKUP_FORMAT = "excalidraw-manager-backup";
@@ -7,65 +9,51 @@ export const BACKUP_FORMAT = "excalidraw-manager-backup";
 export const BACKUP_VERSION = 1;
 
 /** A folder in a backup. Ids are only meaningful inside the file, to link drawings and parents. */
-export interface BackupFolder {
-  id: string;
-  name: string;
-  parentId: string | null;
-}
+const backupFolderSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  parentId: z.string().nullable(),
+});
 
 /** A drawing in a backup: its stored scene, its images, and which backup folder it sits in. */
-export interface BackupDrawing {
-  name: string;
-  folderId: string | null;
-  favorite: boolean;
-  createdAt: number;
-  updatedAt: number;
-  scene: string;
-  files: BinaryFileData[];
-}
+const backupDrawingSchema = z.object({
+  name: z.string(),
+  folderId: z.string().nullable(),
+  favorite: z.boolean(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+  scene: z.string(),
+  files: z.array(z.custom<BinaryFileData>()),
+});
 
 /** A whole-library backup: the folder tree and every active drawing. */
-export interface LibraryBackup {
-  format: typeof BACKUP_FORMAT;
-  version: number;
-  exportedAt: number;
-  folders: BackupFolder[];
-  drawings: BackupDrawing[];
-}
+const backupSchema = z.object({
+  format: z.literal(BACKUP_FORMAT),
+  version: z.number(),
+  exportedAt: z.number().catch(0),
+  folders: z.array(backupFolderSchema),
+  drawings: z.array(backupDrawingSchema),
+});
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+export type BackupFolder = z.infer<typeof backupFolderSchema>;
+export type BackupDrawing = z.infer<typeof backupDrawingSchema>;
+export type LibraryBackup = z.infer<typeof backupSchema>;
 
-const isNullableString = (value: unknown): value is string | null =>
-  value === null || typeof value === "string";
-
-const isBackupFolder = (value: unknown): value is BackupFolder =>
-  isRecord(value) &&
-  typeof value.id === "string" &&
-  typeof value.name === "string" &&
-  isNullableString(value.parentId);
-
-const isBackupDrawing = (value: unknown): value is BackupDrawing =>
-  isRecord(value) &&
-  typeof value.name === "string" &&
-  isNullableString(value.folderId) &&
-  typeof value.favorite === "boolean" &&
-  typeof value.createdAt === "number" &&
-  typeof value.updatedAt === "number" &&
-  typeof value.scene === "string" &&
-  Array.isArray(value.files);
-
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
-
-function invariant(condition: unknown, message: string): asserts condition {
-  if (!condition) throw new Error(message);
-}
+/**
+ * The checks a file must pass, in order, each with the message shown when it fails. They run one at
+ * a time so the user hears the most useful reason: not a backup, then too new, then incomplete.
+ */
+const CHECKS: readonly (readonly [z.ZodType, string])[] = [
+  [z.object({ format: z.literal(BACKUP_FORMAT) }), "This file is not a library backup."],
+  [
+    z.object({ version: z.number().max(BACKUP_VERSION) }),
+    "This backup was made by a newer version of the app.",
+  ],
+  [
+    z.object({ folders: z.array(z.unknown()), drawings: z.array(z.unknown()) }),
+    "This backup is incomplete.",
+  ],
+];
 
 /**
  * Validates a backup file and returns it typed. Throws a message fit to show the user when the file
@@ -73,27 +61,10 @@ function invariant(condition: unknown, message: string): asserts condition {
  */
 export const parseBackup = (text: string): LibraryBackup => {
   const parsed = parseJson(text);
-  invariant(
-    isRecord(parsed) && parsed.format === BACKUP_FORMAT,
-    "This file is not a library backup.",
-  );
-  invariant(
-    typeof parsed.version === "number" && parsed.version <= BACKUP_VERSION,
-    "This backup was made by a newer version of the app.",
-  );
-  invariant(
-    Array.isArray(parsed.folders) && Array.isArray(parsed.drawings),
-    "This backup is incomplete.",
-  );
-  invariant(
-    parsed.folders.every(isBackupFolder) && parsed.drawings.every(isBackupDrawing),
-    "This backup contains invalid entries.",
-  );
-  return {
-    format: BACKUP_FORMAT,
-    version: parsed.version,
-    exportedAt: typeof parsed.exportedAt === "number" ? parsed.exportedAt : 0,
-    folders: parsed.folders,
-    drawings: parsed.drawings,
-  };
+  for (const [check, message] of CHECKS) {
+    if (!check.safeParse(parsed).success) throw new Error(message);
+  }
+  const backup = backupSchema.safeParse(parsed);
+  if (!backup.success) throw new Error("This backup contains invalid entries.");
+  return backup.data;
 };
