@@ -10,6 +10,11 @@ export class RestartableTimer {
     }, delayMs);
   }
 
+  /** Whether a run is waiting to happen. */
+  isActive(): boolean {
+    return this.id !== null;
+  }
+
   clear(): void {
     if (this.id === null) return;
     clearTimeout(this.id);

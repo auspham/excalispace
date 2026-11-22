@@ -9,7 +9,7 @@ import {
   isOfflineError,
 } from "./syncStatus";
 
-/** How long to wait after the last local change before uploading, so a burst of edits is one commit. */
+/** The longest a local change waits before it is uploaded. Changes made in the meantime go in the same commit. */
 export const PUSH_DELAY_MS = 30_000;
 
 /** Another device can commit between our read and our write. Each retry merges again. */
@@ -34,10 +34,15 @@ export class SyncEngine {
 
   constructor(private readonly options: SyncEngineOptions) {}
 
-  /** Notes a local change and uploads it after the quiet period. */
+  /**
+   * Notes a local change and uploads it within the delay. The delay counts from the first change
+   * that is waiting, and later changes do not push it back, so a long editing session uploads
+   * steadily instead of only once the user stops.
+   */
   schedule(): void {
     this.changes += 1;
     this.patch({ pending: true });
+    if (this.timer.isActive()) return;
     this.timer.start(this.options.pushDelayMs ?? PUSH_DELAY_MS, () => void this.syncNow());
   }
 

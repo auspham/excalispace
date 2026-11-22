@@ -288,4 +288,18 @@ describe("when things go wrong", () => {
     await vi.waitFor(() => expect(remote.commitCount).toBe(1));
     await vi.waitFor(() => expect(a.engine.status.get().pending).toBe(false));
   });
+
+  it("uploads while the user is still working, instead of waiting for them to stop", async () => {
+    vi.useRealTimers();
+    const a = await makeDevice(remote, 60);
+    await a.repo.create("Plan", content("r1"));
+    const keepWorking = setInterval(() => a.engine.schedule(), 15);
+    try {
+      await vi.waitFor(() => expect(remote.commitCount).toBeGreaterThanOrEqual(1), {
+        timeout: 1000,
+      });
+    } finally {
+      clearInterval(keepWorking);
+    }
+  });
 });
