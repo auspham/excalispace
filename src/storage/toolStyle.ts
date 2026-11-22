@@ -1,12 +1,9 @@
 import type { AppState } from "@excalidraw/excalidraw/types";
 
 /**
- * The per-drawing 'current item' settings a user configures in the properties panel: colours,
- * stroke, font, text alignment, arrow type and arrowheads, plus object snapping.
- *
- * Excalidraw treats these as browser-only, so its file serializer drops them. We persist them
- * per drawing. Viewport, selection and the active tool are left out on purpose: they are state,
- * not style.
+ * The per-drawing style settings from the properties panel (colours, stroke, font, arrows,
+ * snapping). Excalidraw's serializer drops them as browser-only, so we persist them ourselves.
+ * Viewport, selection and the active tool stay out: they are state, not style.
  */
 export const TOOL_STYLE_KEYS = [
   "currentItemStrokeColor",

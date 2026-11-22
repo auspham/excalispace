@@ -31,12 +31,9 @@ const findTier = (ageMs: number): number =>
   RETENTION_TIERS.findIndex((tier) => ageMs < tier.maxAgeMs);
 
 /**
- * Returns the ids of versions that should be deleted under `RETENTION_TIERS`.
- *
- * The newest version is always kept. Every other version is looked up by its age. Within a tier
- * that thins history, versions are grouped into time slots and only the newest one in each slot
- * survives, so a version in an already taken slot expires. Versions older than the last tier
- * expire outright. The result does not depend on the order of the input.
+ * Returns the ids of versions to delete under `RETENTION_TIERS`. The newest is always kept. In a
+ * thinning tier only the newest version of each time slot survives, and versions older than the
+ * last tier expire. The input order does not matter.
  */
 export const selectExpiredCheckpoints = (
   candidates: readonly RetentionCandidate[],

@@ -3,11 +3,9 @@ import type { SaveController } from "./SaveController";
 import { isSaveShortcut } from "./saveShortcut";
 
 /**
- * Makes sure edits are saved at the moments the page might go away, and warns if they are not.
- * Ctrl or Cmd+S saves at once. It is captured on the window and stopped so Excalidraw's own
- * save-to-file shortcut does not also run. Edits are saved when the tab is hidden or the page is
- * leaving, since later timers may never run, and when the editor closes. The browser is asked to
- * warn before the tab closes, but only while there are unsaved edits.
+ * Saves edits when the page might go away (tab hidden, page leaving, editor closing) and on Ctrl
+ * or Cmd+S, and warns before the tab closes while edits are unsaved. The shortcut is captured on
+ * the window and stopped so Excalidraw's own save-to-file does not also run.
  */
 export function useSaveLifecycle(controller: SaveController): void {
   useEffect(() => {

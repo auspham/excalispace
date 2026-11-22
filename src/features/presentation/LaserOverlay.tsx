@@ -34,12 +34,9 @@ function useLaser(canvasRef: RefObject<HTMLCanvasElement | null>): void {
 }
 
 /**
- * A laser pointer drawn on a canvas above the slide: a glowing dot that follows the cursor and a
- * fading trail while dragging.
- *
- * It is drawn here rather than by Excalidraw because Excalidraw's own laser cannot work in view
- * mode: its pan handler claims every drag first. View mode is what keeps a presentation read-only,
- * so it has to stay on.
+ * A laser pointer on a canvas above the slide: a glowing dot and a fading trail while dragging.
+ * Excalidraw's own laser cannot work in view mode (its pan handler claims every drag), and view
+ * mode is what keeps a presentation read-only, hence this overlay.
  */
 export function LaserOverlay() {
   const canvasRef = useRef<HTMLCanvasElement>(null);

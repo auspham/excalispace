@@ -47,11 +47,8 @@ export const referencedFileIds = (elements: readonly ExcalidrawElement[]): strin
 
 /**
  * A string that changes exactly when something worth saving changed: the serialized scene plus
- * which referenced images have actually arrived.
- *
- * An image is added in two steps (the element first, its file data a moment later). Including
- * the file ids stops the second step being skipped as 'nothing changed' and the image lost.
- * Viewport movement and selection are not part of it.
+ * the image files that have arrived. An image's element comes first and its file data later, so
+ * without the file ids the second step would be skipped as 'nothing changed'.
  */
 export const sceneFingerprint = (
   elements: readonly ExcalidrawElement[],
