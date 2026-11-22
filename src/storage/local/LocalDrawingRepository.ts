@@ -27,16 +27,23 @@ import {
   readHistoryFiles,
 } from "./history";
 
+/** Every store a save or a history operation may touch, opened together in one transaction. */
 const HISTORY_STORES = ["meta", "scenes", "files", "checkpoints", "historyFiles"] as const;
 
+/** What a brand new drawing contains. */
 const EMPTY_CONTENT: DrawingContent = { elements: [], appState: {}, files: {} };
 
+/**
+ * The few fields of a stored element that history code reads. Stored scenes are read as plain
+ * JSON here rather than through Excalidraw, so history stays independent of the editor library.
+ */
 interface SceneElementLike {
   type?: string;
   isDeleted?: boolean;
   fileId?: string | null;
 }
 
+/** Elements of a stored scene, or an empty list if it cannot be parsed. */
 const sceneElements = (scene: string): SceneElementLike[] => {
   try {
     const parsed = JSON.parse(scene) as { elements?: SceneElementLike[] };
@@ -46,9 +53,11 @@ const sceneElements = (scene: string): SceneElementLike[] => {
   }
 };
 
+/** Number of elements in a stored scene that have not been deleted. */
 const countLiveElements = (scene: string): number =>
   sceneElements(scene).filter((element) => !element.isDeleted).length;
 
+/** Ids of the image files a stored scene still uses. */
 const referencedInScene = (scene: string): Set<string> =>
   new Set(
     sceneElements(scene)
@@ -56,9 +65,15 @@ const referencedInScene = (scene: string): Set<string> =>
       .map((element) => element.fileId as string),
   );
 
+/**
+ * The 'rolling' kind: the automatic version the app keeps current within its time window.
+ * Automatic versions that carry a label (Before restore) are safety snapshots and are never
+ * rewritten.
+ */
 const isRollingCheckpoint = (checkpoint: StoredCheckpoint): boolean =>
   checkpoint.kind === "auto" && checkpoint.label === null;
 
+/** The most recently created version that satisfies `predicate`, if any. */
 const latestBy = (
   checkpoints: readonly StoredCheckpoint[],
   predicate: (checkpoint: StoredCheckpoint) => boolean,
@@ -70,6 +85,10 @@ const latestBy = (
       undefined,
     );
 
+/**
+ * Versions to delete after a new automatic one is added: rolling versions thinned by the
+ * retention tiers, plus safety snapshots beyond their cap. Manual versions are never included.
+ */
 const expiredCheckpointIds = (checkpoints: readonly StoredCheckpoint[], now: number): string[] => {
   const tiered = selectExpiredCheckpoints(checkpoints.filter(isRollingCheckpoint), now);
   const safetyOverflow = checkpoints
@@ -80,9 +99,14 @@ const expiredCheckpointIds = (checkpoints: readonly StoredCheckpoint[], now: num
   return [...tiered, ...safetyOverflow];
 };
 
+/** Whether a drawing is in Recently deleted. Tolerates older records without the field. */
 const isTrashed = (meta: DrawingMeta): boolean =>
   meta.deletedAt !== null && meta.deletedAt !== undefined;
 
+/**
+ * Stores the whole library in the browser's IndexedDB. Operations that touch several stores run
+ * in a single transaction, so a drawing, its images and its history never get out of step.
+ */
 export class LocalDrawingRepository implements LibraryRepository {
   constructor(private readonly db: ManagerDatabase) {}
 
@@ -180,10 +204,16 @@ export class LocalDrawingRepository implements LibraryRepository {
       .map((file) => filesStore.put({ drawingId: id, fileId: file.id, data: file }));
 
     const now = Date.now();
+    // Automatic history keeps one 'rolling' version per time window. It is created by the first
+    // save in a window and rewritten by every later save in it, so the newest automatic version
+    // always matches the saved drawing. When the window passes it freezes and the next save starts
+    // a new one.
     const checkpoints = await checkpointStore.index("by-drawing").getAll(id);
     const newest = latestBy(checkpoints, () => true);
     const rolling = latestBy(checkpoints, isRollingCheckpoint);
 
+    // The images a version needs: those already stored plus any just added, limited to the ones the
+    // scene still uses.
     const files = new Map<string, BinaryFileData>();
     for (const file of storedFiles) files.set(file.fileId, file.data);
     for (const file of Object.values(content.files)) files.set(file.id, file);
@@ -195,6 +225,8 @@ export class LocalDrawingRepository implements LibraryRepository {
       rolling !== undefined && now - rolling.createdAt < AUTO_CHECKPOINT_INTERVAL_MS;
     if (rolling && windowOpen) {
       if (rolling.scene !== scene) {
+        // Only rewrite when the scene really changed, so a save that changes nothing leaves it
+        // alone.
         await putHistoryFiles(tx, id, checkpointFiles);
         await checkpointStore.put({
           ...rolling,
@@ -206,6 +238,8 @@ export class LocalDrawingRepository implements LibraryRepository {
         historyChanged = true;
       }
     } else if (newest?.scene !== scene) {
+      // A new window. Skipped above when the newest version of any kind already holds this exact
+      // scene, so a manual checkpoint is not duplicated by an automatic one.
       const created: StoredCheckpoint = {
         id: newCheckpointId(),
         drawingId: id,
@@ -224,6 +258,7 @@ export class LocalDrawingRepository implements LibraryRepository {
       }
       historyChanged = true;
     }
+    // Images no longer used by any version, for example after pruning, are removed.
     if (historyChanged) await collectGarbageHistoryFiles(tx, id);
 
     const updated: DrawingMeta = {
@@ -264,6 +299,7 @@ export class LocalDrawingRepository implements LibraryRepository {
       await tx.done.catch(() => undefined);
       throw new Error(`Drawing ${id} does not exist`);
     }
+    // The folder may have been deleted while the drawing was in the trash.
     const folderStillExists =
       existing.folderId !== null && !!(await tx.objectStore("folders").get(existing.folderId));
     const updated: DrawingMeta = {
@@ -358,6 +394,7 @@ export class LocalDrawingRepository implements LibraryRepository {
       throw new Error("Checkpoint does not exist");
     }
     const drawingId = checkpoint.drawingId;
+    // Keep the current state reachable before replacing it. Skipped when nothing would be lost.
     const currentScene = await tx.objectStore("scenes").get(drawingId);
     if (currentScene !== undefined && currentScene !== checkpoint.scene) {
       await snapshotCurrent(tx, drawingId, "auto", "Before restore");
@@ -366,6 +403,8 @@ export class LocalDrawingRepository implements LibraryRepository {
     const restoredFiles = await readHistoryFiles(tx, drawingId, checkpoint.fileIds);
     const filesStore = tx.objectStore("files");
     const currentKeys = await filesStore.index("by-drawing").getAllKeys(drawingId);
+    // The thumbnail is cleared because it no longer matches. It is regenerated when the drawing is
+    // opened.
     const meta = await tx.objectStore("meta").get(drawingId);
     await Promise.all([
       tx.objectStore("scenes").put(checkpoint.scene, drawingId),
@@ -437,6 +476,9 @@ export class LocalDrawingRepository implements LibraryRepository {
   }
 
   async deleteFolder(id: FolderId): Promise<void> {
+    // Drawings in the deleted folders go to Recently deleted instead of being destroyed, so a
+    // mistaken
+    // folder delete is recoverable. Their folderId is kept and `restore` falls back to the root.
     const tx = this.db.transaction(["folders", "meta"], "readwrite");
     const folders = await tx.objectStore("folders").getAll();
     const doomed = descendantIds(folders, id);
@@ -452,6 +494,10 @@ export class LocalDrawingRepository implements LibraryRepository {
     await Promise.all(operations);
   }
 
+  /**
+   * Reads and rewrites a drawing's metadata in one transaction. Doing both steps together stops a
+   * concurrent save from being overwritten by stale data, which used to wipe thumbnails on rename.
+   */
   private async updateMeta(
     id: DrawingId,
     change: (existing: DrawingMeta) => DrawingMeta,
@@ -467,6 +513,9 @@ export class LocalDrawingRepository implements LibraryRepository {
     return updated;
   }
 
+  /**
+   * Removes drawings with everything attached: scene, images, versions and the images versions use.
+   */
   private async deletePermanently(ids: readonly DrawingId[]): Promise<void> {
     if (ids.length === 0) return;
     const tx = this.db.transaction(HISTORY_STORES, "readwrite");
@@ -490,6 +539,10 @@ export class LocalDrawingRepository implements LibraryRepository {
   }
 }
 
+/**
+ * Saves the drawing as it is stored right now as a new version, and returns it, or null if the
+ * drawing has no scene. Used for manual checkpoints and the Before restore safety snapshot.
+ */
 async function snapshotCurrent(
   tx: HistoryTx,
   drawingId: DrawingId,

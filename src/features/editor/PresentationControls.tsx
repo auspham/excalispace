@@ -2,13 +2,21 @@ import { ChevronLeft, ChevronRight, Crosshair, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Presentation } from "./usePresentation";
 
+/** How long the controls stay visible without activity. */
 const HIDE_AFTER_MS = 2500;
 
+/**
+ * The floating bar for moving between slides and toggling the laser. It fades out when idle so
+ * slides stay clean, and returns on mouse or key activity.
+ */
 export function PresentationControls({ presentation }: { presentation: Presentation }) {
   const { index, count, hasFrames, laser, next, prev, stop, toggleLaser } = presentation;
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
+    // Key presses are handled in the capture phase by the presentation, which stops them
+    // propagating.
+    // Listen in the capture phase too, or the bar would never wake for keyboard navigation.
     let timer = setTimeout(() => setVisible(false), HIDE_AFTER_MS);
     const wake = () => {
       setVisible(true);

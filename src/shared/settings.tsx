@@ -22,6 +22,7 @@ import {
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
+/** Lets React follow changes to the operating system's dark mode setting. */
 const subscribeToSystemTheme = (onChange: () => void): (() => void) => {
   const query = window.matchMedia(DARK_QUERY);
   query.addEventListener("change", onChange);
@@ -30,6 +31,10 @@ const subscribeToSystemTheme = (onChange: () => void): (() => void) => {
 
 const systemIsDark = (): boolean => window.matchMedia(DARK_QUERY).matches;
 
+/**
+ * Reads settings from storage. Storage can be unavailable, for example in private browsing, so it
+ * falls back to defaults.
+ */
 const readSettings = (): AppSettings => {
   try {
     return parseSettings(
@@ -41,6 +46,7 @@ const readSettings = (): AppSettings => {
   }
 };
 
+/** Saves settings. A failure is ignored: the choice still applies for this session. */
 const writeSettings = (settings: AppSettings): void => {
   try {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
@@ -61,6 +67,11 @@ interface SettingsValue {
 
 const SettingsContext = createContext<SettingsValue | null>(null);
 
+/**
+ * Holds the user's settings, works out the themes actually in effect, and sets `data-theme` on the
+ * page. A small script in index.html applies the app theme before the first paint to avoid a flash
+ * of the wrong theme, so keep the two in step.
+ */
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<AppSettings>(readSettings);
   const systemDark = useSyncExternalStore(subscribeToSystemTheme, systemIsDark);
@@ -96,6 +107,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
 
+/** The user's settings and the themes in effect. Throws outside a `SettingsProvider`. */
 export function useSettings(): SettingsValue {
   const value = useContext(SettingsContext);
   if (!value) throw new Error("useSettings must be used inside an SettingsProvider");

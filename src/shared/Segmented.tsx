@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 
+/** One choice in a `Segmented` control: its value, label and optional icon. */
 export interface SegmentedOption<T extends string> {
   value: T;
   label: string;
@@ -13,6 +14,7 @@ interface SegmentedProps<T extends string> {
   onChange: (value: T) => void;
 }
 
+/** A compact radio group drawn as joined buttons, for a small fixed set of choices. */
 export function Segmented<T extends string>({
   label,
   value,

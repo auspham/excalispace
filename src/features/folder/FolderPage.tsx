@@ -12,6 +12,10 @@ import { FolderCard } from "../library/FolderCard";
 import { useLibrary } from "../library/LibraryContext";
 import { useImportPicker } from "../library/useImportPicker";
 
+/**
+ * One folder: breadcrumbs, its subfolders and drawings, and actions that create things inside it.
+ * Double-click the title to rename.
+ */
 export function FolderPage() {
   const { folderId } = useParams();
   const library = useLibrary();

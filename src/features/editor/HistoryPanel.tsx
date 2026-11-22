@@ -17,6 +17,11 @@ interface HistoryPanelProps {
 const formatAbsolute = (timestamp: number): string =>
   new Date(timestamp).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
+/**
+ * Side panel listing a drawing's saved versions, with a field to save a named checkpoint. A version
+ * can be previewed, restored or deleted. It refreshes when storage changes, so new automatic
+ * versions appear while you draw.
+ */
 export function HistoryPanel({ drawingId, controller, onRestored, onClose }: HistoryPanelProps) {
   const repository = useRepository();
   const [checkpoints, setCheckpoints] = useState<CheckpointMeta[] | null>(null);
@@ -49,6 +54,7 @@ export function HistoryPanel({ drawingId, controller, onRestored, onClose }: His
     await controller.flush();
     await repository.restoreCheckpoint(checkpoint.id);
     setPreviewId(null);
+    // Excalidraw does not watch storage, so ask the editor to reload with the restored drawing.
     onRestored();
   };
 

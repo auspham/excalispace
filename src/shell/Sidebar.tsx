@@ -22,8 +22,10 @@ import { SidebarToggle } from "./SidebarToggle";
 import { DrawingRow, TreeLevel, TreeStateContext } from "./SidebarTree";
 import { useFolderDropTarget } from "./useFolderDropTarget";
 
+/** Where the set of folders the user has opened is remembered. */
 const EXPANDED_STORAGE_KEY = "excalidraw-manager:expanded-folders";
 
+/** The folders the user had open, tolerating missing or corrupt storage. */
 const readExpanded = (): FolderId[] => {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(EXPANDED_STORAGE_KEY) ?? "[]");
@@ -43,6 +45,12 @@ const writeExpanded = (ids: ReadonlySet<FolderId>): void => {
   }
 };
 
+/**
+ * The left navigation: Home, Recently deleted, Favorites and the folder tree. The folders leading
+ * to
+ * the open drawing or folder are always shown expanded, in addition to the ones the user opened, so
+ * what you are looking at is never hidden.
+ */
 export function Sidebar() {
   const library = useLibrary();
   const { appTheme, toggleAppTheme } = useSettings();

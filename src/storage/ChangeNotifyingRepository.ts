@@ -5,10 +5,16 @@ import type { LibraryRepository } from "./LibraryRepository";
 
 type Listener = () => void;
 
+/** A repository whose changes the UI can subscribe to. */
 export interface ObservableLibraryRepository extends LibraryRepository {
   subscribe(listener: Listener): () => void;
 }
 
+/**
+ * Wraps a repository and tells subscribers after every successful write. Reads pass straight
+ * through. This keeps the sidebar, home page and history panel current without polling,
+ * including when autosave writes in the background.
+ */
 export class ChangeNotifyingRepository implements ObservableLibraryRepository {
   private readonly listeners = new Set<Listener>();
 
@@ -123,6 +129,7 @@ export class ChangeNotifyingRepository implements ObservableLibraryRepository {
     return this.notify(this.inner.deleteFolder(id));
   }
 
+  /** Runs the write, then notifies. A failed write rejects without notifying. */
   private async notify<T>(operation: Promise<T>): Promise<T> {
     const result = await operation;
     for (const listener of this.listeners) listener();

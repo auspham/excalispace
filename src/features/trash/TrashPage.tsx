@@ -6,6 +6,10 @@ import { daysUntilPurge, formatRelativeTime } from "../../shared/time";
 import { SidebarToggle } from "../../shell/SidebarToggle";
 import { useLibrary } from "../library/LibraryContext";
 
+/**
+ * Recently deleted drawings, with restore, delete forever and empty trash. Drawings are removed for
+ * good automatically after the retention period.
+ */
 export function TrashPage() {
   const { trashed, drawings, restoreDrawing, deleteForever, emptyTrash } = useLibrary();
   if (drawings === null) return <div className="page-message">Loading...</div>;

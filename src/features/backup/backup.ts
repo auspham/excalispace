@@ -5,15 +5,25 @@ import { descendantIds } from "../../domain/folderTree";
 import type { LibraryRepository } from "../../storage/LibraryRepository";
 import { fromPersistedScene, referencedFileIds, toPersistedScene } from "../../storage/scene";
 
+/**
+ * Marker that identifies a backup file, so import can tell a backup from an ordinary drawing.
+ */
 export const BACKUP_FORMAT = "excalidraw-manager-backup";
+/**
+ * Version of the backup file format. A file with a higher version is refused rather than misread.
+ */
 export const BACKUP_VERSION = 1;
 
+/**
+ * A folder in a backup. Ids are only meaningful inside the file, to link drawings and parents.
+ */
 export interface BackupFolder {
   id: string;
   name: string;
   parentId: string | null;
 }
 
+/** A drawing in a backup: its stored scene, its images, and which backup folder it sits in. */
 export interface BackupDrawing {
   name: string;
   folderId: string | null;
@@ -24,6 +34,7 @@ export interface BackupDrawing {
   files: BinaryFileData[];
 }
 
+/** A whole-library backup: the folder tree and every active drawing. */
 export interface LibraryBackup {
   format: typeof BACKUP_FORMAT;
   version: number;
@@ -54,6 +65,10 @@ const isBackupDrawing = (value: unknown): value is BackupDrawing =>
   typeof value.scene === "string" &&
   Array.isArray(value.files);
 
+/**
+ * Validates a backup file and returns it typed. Throws a message fit to show the user when the file
+ * is not a backup, comes from a newer version, or is malformed.
+ */
 export const parseBackup = (text: string): LibraryBackup => {
   let parsed: unknown;
   try {
@@ -82,6 +97,10 @@ export const parseBackup = (text: string): LibraryBackup => {
   };
 };
 
+/**
+ * Collects the folder tree and every active drawing with its scene and images. Trashed drawings are
+ * left out.
+ */
 export async function buildBackup(repository: LibraryRepository): Promise<LibraryBackup> {
   const [folders, drawings] = await Promise.all([repository.listFolders(), repository.list()]);
   const entries: BackupDrawing[] = [];
@@ -108,11 +127,16 @@ export async function buildBackup(repository: LibraryRepository): Promise<Librar
   };
 }
 
+/** How much a restore added. */
 export interface RestoreSummary {
   folders: number;
   drawings: number;
 }
 
+/**
+ * Orders folders so every parent comes before its children, whatever order the file lists them in.
+ * A folder whose parent is missing from the file is treated as top level.
+ */
 const orderParentsFirst = (folders: readonly BackupFolder[]): BackupFolder[] => {
   const ids = new Set(folders.map((folder) => folder.id));
   const asMeta: FolderMeta[] = folders.map((folder) => ({
@@ -140,6 +164,11 @@ const orderParentsFirst = (folders: readonly BackupFolder[]): BackupFolder[] => 
   return ordered;
 };
 
+/**
+ * Adds the backup's folders and drawings to the library. Everything is created fresh with new ids,
+ * so restoring never overwrites or merges with existing content. Created and edited dates are not
+ * preserved.
+ */
 export async function restoreBackup(
   repository: LibraryRepository,
   backup: LibraryBackup,

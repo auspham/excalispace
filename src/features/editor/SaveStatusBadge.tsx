@@ -12,6 +12,9 @@ interface SaveStatusBadgeProps {
   onRetry: () => void;
 }
 
+/**
+ * A small pill showing whether the drawing is saved, with a retry button after a failed write.
+ */
 export function SaveStatusBadge({ status, onRetry }: SaveStatusBadgeProps) {
   return (
     <div className={`save-status save-status-${status}`} role="status" aria-live="polite">

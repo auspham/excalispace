@@ -5,6 +5,9 @@ import { HomePage } from "./features/home/HomePage";
 import { TrashPage } from "./features/trash/TrashPage";
 import { AppShell } from "./shell/AppShell";
 
+/**
+ * The routes: home, folder, trash and drawing, all inside the shared shell. Unknown paths go home.
+ */
 export function App() {
   return (
     <Routes>

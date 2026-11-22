@@ -7,6 +7,11 @@ interface EditorMainMenuProps {
   onOpenSettings: () => void;
 }
 
+/**
+ * Excalidraw's hamburger menu, trimmed to what makes sense here. New, open and rename live in the
+ * sidebar, and loading a file over the current drawing is left out because it would silently
+ * replace saved work.
+ */
 export function EditorMainMenu({ onSave, onThemeChange, onOpenSettings }: EditorMainMenuProps) {
   return (
     <MainMenu>

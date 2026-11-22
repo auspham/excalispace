@@ -10,6 +10,10 @@ interface ExportMenuProps {
   name: string;
 }
 
+/**
+ * The export button and its menu. It reads the live scene from Excalidraw at the moment of export,
+ * so unsaved changes are included.
+ */
 export function ExportMenu({ api, name }: ExportMenuProps) {
   const [menuAt, setMenuAt] = useState<MenuPosition | null>(null);
   const [busy, setBusy] = useState(false);

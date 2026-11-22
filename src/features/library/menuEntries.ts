@@ -13,8 +13,14 @@ import type { FolderId, FolderMeta } from "../../domain/folder";
 import { descendantIds, flattenFolders } from "../../domain/folderTree";
 import type { MenuEntry } from "../../shared/Menu";
 
+/** The library data and actions the menus call. */
 type LibraryActions = ReturnType<typeof import("./LibraryContext").useLibrary>;
 
+/**
+ * The choices for Move to: the library root and every folder, indented by depth. The current
+ * location is disabled, and `exclude` removes folders that would be invalid targets, such as a
+ * folder's own subtree.
+ */
 const moveTargets = (
   folders: readonly FolderMeta[],
   currentFolderId: FolderId | null,
@@ -36,6 +42,7 @@ const moveTargets = (
   })),
 ];
 
+/** Menu for a drawing. Delete here moves it to Recently deleted, it does not destroy it. */
 export const drawingMenuEntries = (
   meta: DrawingMeta,
   library: LibraryActions,
@@ -76,6 +83,9 @@ export const drawingMenuEntries = (
   },
 ];
 
+/**
+ * Menu for a folder. `onCreatedSubfolder` lets the caller start renaming the folder it just made.
+ */
 export const folderMenuEntries = (
   folder: FolderMeta,
   library: LibraryActions,

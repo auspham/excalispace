@@ -10,8 +10,10 @@ import { safeFilename } from "../../shared/download";
 import { slideFrames } from "./frames";
 import { pngsToPdf } from "./pdf";
 
+/** File formats a drawing can be exported to. */
 export type ExportFormat = "png" | "svg" | "pdf" | "excalidraw";
 
+/** The scene to export, read from the live editor so unsaved changes are included. */
 export interface ExportSource {
   name: string;
   elements: readonly ExcalidrawElement[];
@@ -19,14 +21,25 @@ export interface ExportSource {
   files: BinaryFiles;
 }
 
+/** A finished export: the file contents and a safe filename for it. */
 export interface ExportResult {
   blob: Blob;
   filename: string;
 }
 
+/**
+ * PDF pages are rendered at twice the pixel size and scaled back down, so they stay sharp when
+ * zoomed.
+ */
 const PDF_PIXEL_RATIO = 2;
+/** Blank margin around an exported drawing, in pixels. */
 const EXPORT_PADDING = 24;
 
+/**
+ * Exports always use a light background and the normal theme, whatever the canvas theme, so files
+ * look the same everywhere. `embedScene` stores the drawing inside PNG and SVG files so they can be
+ * imported again as editable drawings.
+ */
 const lightExportState = (appState: Partial<AppState>, embedScene: boolean): Partial<AppState> => ({
   ...appState,
   exportBackground: true,
@@ -34,6 +47,10 @@ const lightExportState = (appState: Partial<AppState>, embedScene: boolean): Par
   exportEmbedScene: embedScene,
 });
 
+/**
+ * One image per frame when the drawing has frames, each cropped to its frame, otherwise a single
+ * image of everything.
+ */
 const pdfPages = async (source: ExportSource, live: ReturnType<typeof getNonDeletedElements>) => {
   const frames = slideFrames(live);
   const targets = frames.length > 0 ? frames : [null];
@@ -57,6 +74,7 @@ const pdfPages = async (source: ExportSource, live: ReturnType<typeof getNonDele
   return pages;
 };
 
+/** Renders the drawing in the chosen format. Throws when there is nothing to export. */
 export async function exportDrawing(
   format: ExportFormat,
   source: ExportSource,

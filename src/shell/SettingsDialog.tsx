@@ -24,6 +24,7 @@ const CANVAS_OPTIONS: readonly SegmentedOption<CanvasPreference>[] = [
   { value: "dark", label: "Dark", icon: Moon },
 ];
 
+/** A labelled row in the settings dialog, with its control on the right. */
 function SettingRow({
   title,
   description,
@@ -44,6 +45,11 @@ function SettingRow({
   );
 }
 
+/**
+ * The settings modal. It uses the native dialog element, which provides Escape to close, focus
+ * trapping and the backdrop. The open state lives in the shell context so any part of the app can
+ * open it.
+ */
 export function SettingsDialog() {
   const { settingsOpen, closeSettings } = useShell();
   const { exportBackup } = useLibrary();

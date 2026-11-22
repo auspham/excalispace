@@ -7,6 +7,7 @@ import type { Theme } from "../../shared/settingsModel";
 import { formatRelativeTime } from "../../shared/time";
 import { useRepository } from "../../storage/RepositoryContext";
 
+/** Where a preview is in its life: still rendering, shown, an empty version, or failed. */
 type StageState = "loading" | "ready" | "empty" | "error";
 
 const formatAbsolute = (timestamp: number): string =>
@@ -15,6 +16,10 @@ const formatAbsolute = (timestamp: number): string =>
 const titleOf = (checkpoint: CheckpointMeta): string =>
   checkpoint.label ?? (checkpoint.kind === "manual" ? "Checkpoint" : "Autosave");
 
+/**
+ * Renders one version as an SVG, which stays crisp at any size. The parent keys it by version id,
+ * so each version starts from a fresh loading state.
+ */
 function PreviewStage({ checkpointId, theme }: { checkpointId: CheckpointId; theme: Theme }) {
   const repository = useRepository();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -42,9 +47,14 @@ function PreviewStage({ checkpointId, theme }: { checkpointId: CheckpointId; the
           exportPadding: 32,
         });
         if (cancelled) return;
+        // Drop the fixed size so the SVG scales to fit its box.
         svg.removeAttribute("width");
         svg.removeAttribute("height");
         svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        // Excalidraw's dark export keeps the SVG background white and inverts the whole SVG with a
+        // CSS
+        // filter. Copy the fill and the filter onto a layer behind it, so the margin around a small
+        // drawing matches in every theme.
         const fill = svg.querySelector(":scope > rect")?.getAttribute("fill");
         const filter = svg.getAttribute("filter") ?? (svg.style.filter || null);
         stageRef.current?.replaceChildren(svg);
@@ -83,6 +93,10 @@ interface CheckpointPreviewProps {
   onClose: () => void;
 }
 
+/**
+ * Modal viewer for a version, with older and newer navigation (buttons or arrow keys) and a restore
+ * button. Opened from the history panel.
+ */
 export function CheckpointPreview({
   checkpoints,
   index,
@@ -102,6 +116,8 @@ export function CheckpointPreview({
   }, []);
 
   useEffect(() => {
+    // Arrow keys are handled on the window, not on the dialog. After a navigation button becomes
+    // disabled, focus leaves the dialog and dialog-level key handlers stop firing.
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key === "ArrowLeft" && hasOlder) onNavigate(index + 1);

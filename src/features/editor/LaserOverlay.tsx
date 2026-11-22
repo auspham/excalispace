@@ -6,6 +6,14 @@ const MIN_WIDTH = 2;
 const MAX_WIDTH = 8;
 const DOT_RADIUS = 7;
 
+/**
+ * A laser pointer drawn on a canvas above the slide: a glowing dot that follows the cursor and a
+ * fading trail while dragging.
+ *
+ * It is drawn here rather than by Excalidraw because Excalidraw's own laser cannot work in view
+ * mode: its pan handler claims every drag first. View mode is what keeps a presentation read-only,
+ * so it has to stay on.
+ */
 export function LaserOverlay() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 

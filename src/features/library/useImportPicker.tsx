@@ -2,6 +2,10 @@ import { type ReactNode, useRef } from "react";
 import type { FolderId } from "../../domain/folder";
 import { useLibrary } from "./LibraryContext";
 
+/**
+ * A hidden file input plus a function that opens it. Render `input` once and call `open` from any
+ * button. Imported drawings go into `folderId`.
+ */
 export function useImportPicker(folderId: FolderId | null = null): {
   open: () => void;
   input: ReactNode;

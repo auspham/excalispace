@@ -13,6 +13,10 @@ import { Menu, type MenuPosition } from "../shared/Menu";
 import { useDragSource } from "./useDragSource";
 import { useFolderDropTarget } from "./useFolderDropTarget";
 
+/**
+ * State shared by every row of the tree: which folders are open, which row is being renamed, and a
+ * hook to close the sidebar after navigating on small screens.
+ */
 interface TreeState {
   expanded: ReadonlySet<FolderId>;
   expand: (id: FolderId) => void;
@@ -23,6 +27,7 @@ interface TreeState {
   onNavigate: () => void;
 }
 
+/** Provides the tree's shared state to its rows. Provided by the sidebar. */
 export const TreeStateContext = createContext<TreeState | null>(null);
 
 const useTree = (): TreeState => {
@@ -31,8 +36,13 @@ const useTree = (): TreeState => {
   return value;
 };
 
+/** Passes nesting depth to CSS, which turns it into indentation. */
 const depthStyle = (depth: number): CSSProperties => ({ "--depth": depth }) as CSSProperties;
 
+/**
+ * One level of the tree: its folders first (A to Z), then its drawings in the chosen sort order.
+ * A drawing whose folder no longer exists is shown at the root instead of vanishing.
+ */
 export function TreeLevel({ parentId, depth }: { parentId: FolderId | null; depth: number }) {
   const { drawings, folders } = useLibrary();
   const { settings } = useSettings();
@@ -55,6 +65,10 @@ export function TreeLevel({ parentId, depth }: { parentId: FolderId | null; dept
   );
 }
 
+/**
+ * A folder row. It is a drag source and a drop target, expands and collapses, and has a menu on
+ * right click or the more button.
+ */
 function FolderNode({ folder, depth }: { folder: FolderMeta; depth: number }) {
   const library = useLibrary();
   const tree = useTree();
@@ -152,6 +166,7 @@ function FolderNode({ folder, depth }: { folder: FolderMeta; depth: number }) {
   );
 }
 
+/** A drawing row. It is a drag source, opens the drawing, and has a menu like folders do. */
 export function DrawingRow({ meta, depth }: { meta: DrawingMeta; depth: number }) {
   const library = useLibrary();
   const tree = useTree();

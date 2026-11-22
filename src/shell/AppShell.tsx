@@ -4,6 +4,10 @@ import { SettingsDialog } from "./SettingsDialog";
 import { Sidebar } from "./Sidebar";
 import { useShell } from "./ShellContext";
 
+/**
+ * The page frame: sidebar, content area, settings dialog, and a backdrop that closes the sidebar
+ * on small screens.
+ */
 export function AppShell() {
   const { sidebarOpen, toggleSidebar } = useShell();
   return (

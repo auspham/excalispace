@@ -15,8 +15,11 @@ import { openManagerDb } from "./storage/local/db";
 import { RepositoryProvider } from "./storage/RepositoryContext";
 import "./styles/index.css";
 
+// The database must be open before the first render so every component can assume storage is ready.
 const repository = new ChangeNotifyingRepository(new LocalDrawingRepository(await openManagerDb()));
 
+// Provider order matters. Settings come first because everything uses them, then storage, the
+// router, the library (which navigates, so it needs the router) and the shell.
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <SettingsProvider>

@@ -2,6 +2,7 @@ import { ChevronRight, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+/** An item, a separator, or a submenu inside a menu. */
 export type MenuEntry =
   | {
       kind: "item";
@@ -15,6 +16,7 @@ export type MenuEntry =
   | { kind: "separator" }
   | { kind: "submenu"; label: string; icon?: LucideIcon; entries: MenuEntry[] };
 
+/** Where to open a menu, in screen pixels. */
 export interface MenuPosition {
   x: number;
   y: number;
@@ -26,8 +28,14 @@ interface MenuProps {
   onClose: () => void;
 }
 
+/** Smallest gap kept between a menu and the window edge. */
 const VIEWPORT_MARGIN = 8;
 
+/**
+ * A context or action menu rendered into the page body, so scrolling containers like the sidebar do
+ * not clip it. It opens at the click, is nudged to stay inside the window, supports expandable
+ * submenus, and closes on an outside click, Escape or the window losing focus.
+ */
 export function Menu({ position, entries, onClose }: MenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [openSubmenu, setOpenSubmenu] = useState<number | null>(null);

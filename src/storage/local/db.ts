@@ -5,12 +5,18 @@ import type { DrawingId, DrawingMeta } from "../../domain/drawing";
 import type { FolderId, FolderMeta } from "../../domain/folder";
 import { DB_NAME } from "../../shared/constants";
 
+/** An image file stored for a drawing, keyed by drawing and file id. */
 export interface StoredFile {
   drawingId: DrawingId;
   fileId: string;
   data: BinaryFileData;
 }
 
+/**
+ * Schema of the browser database. `meta` is one small record per drawing, `scenes` the
+ * serialized canvas, `files` the live images, `folders` the tree, `checkpoints` the saved
+ * versions, and `historyFiles` the images those versions share.
+ */
 export interface ManagerDB extends DBSchema {
   meta: {
     key: DrawingId;
@@ -42,10 +48,19 @@ export interface ManagerDB extends DBSchema {
   };
 }
 
+/** The opened, typed database. */
 export type ManagerDatabase = IDBPDatabase<ManagerDB>;
 
+/**
+ * Bump this when the schema changes and add a matching step to `upgrade` below.
+ * History: 1 drawings, 2 folders, 3 favorites, trash and versions, 4 shared version images.
+ */
 export const DB_VERSION = 4;
 
+/**
+ * Opens the database, upgrading it in place if needed. Each step runs only for databases older
+ * than it, so existing data is migrated rather than recreated.
+ */
 export const openManagerDb = (name: string = DB_NAME): Promise<ManagerDatabase> =>
   openDB<ManagerDB>(name, DB_VERSION, {
     async upgrade(db, oldVersion, _newVersion, transaction) {
@@ -56,6 +71,7 @@ export const openManagerDb = (name: string = DB_NAME): Promise<ManagerDatabase> 
         const files = db.createObjectStore("files", { keyPath: ["drawingId", "fileId"] });
         files.createIndex("by-drawing", "drawingId");
       }
+      // Drawings made before folders existed have no folderId. Put them in the library root.
       if (oldVersion < 2) {
         db.createObjectStore("folders", { keyPath: "id" });
         let cursor = await transaction.objectStore("meta").openCursor();
@@ -66,6 +82,7 @@ export const openManagerDb = (name: string = DB_NAME): Promise<ManagerDatabase> 
           cursor = await cursor.continue();
         }
       }
+      // Drawings made before favorites and trash existed get the neutral defaults.
       if (oldVersion < 3) {
         const checkpoints = db.createObjectStore("checkpoints", { keyPath: "id" });
         checkpoints.createIndex("by-drawing", "drawingId");
@@ -82,6 +99,8 @@ export const openManagerDb = (name: string = DB_NAME): Promise<ManagerDatabase> 
           cursor = await cursor.continue();
         }
       }
+      // Versions used to carry their own copy of every image. Move the images into the shared store
+      // and keep only their ids on the version, so an image is stored once per drawing.
       if (oldVersion < 4) {
         const historyFiles = db.createObjectStore("historyFiles", {
           keyPath: ["drawingId", "fileId"],

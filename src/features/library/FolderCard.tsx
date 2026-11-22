@@ -10,6 +10,10 @@ import { useFolderDropTarget } from "../../shell/useFolderDropTarget";
 import { useLibrary } from "./LibraryContext";
 import { folderMenuEntries } from "./menuEntries";
 
+/**
+ * A folder in a grid with its counts. It opens the folder, accepts dropped drawings and folders,
+ * can be dragged itself, and has the same menu as in the sidebar.
+ */
 export function FolderCard({ folder }: { folder: FolderMeta }) {
   const library = useLibrary();
   const [menuAt, setMenuAt] = useState<MenuPosition | null>(null);

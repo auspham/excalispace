@@ -8,8 +8,10 @@ import { FolderCard } from "../library/FolderCard";
 import { useLibrary } from "../library/LibraryContext";
 import { useImportPicker } from "../library/useImportPicker";
 
+/** How many recent drawings the home page shows. */
 const RECENT_LIMIT = 8;
 
+/** Time-of-day greeting for the home page heading. */
 const greeting = (hour: number): string =>
   hour < 5
     ? "Working late"
@@ -19,6 +21,11 @@ const greeting = (hour: number): string =>
         ? "Good afternoon"
         : "Good evening";
 
+/**
+ * The landing page: a search over drawings and folders, then favorites, recent drawings and top
+ * level
+ * folders. Search also matches the folder a drawing lives in.
+ */
 export function HomePage() {
   const { drawings, folders, createDrawing, createFolder } = useLibrary();
   const importer = useImportPicker();

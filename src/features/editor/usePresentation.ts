@@ -4,12 +4,19 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 import { slideFrames } from "./frames";
 import { keyToAction, stepIndex } from "./presentationModel";
 
+/** How much of the screen a frame fills when presented. Below 1 leaves a margin. */
 const FIT_FACTOR = 0.92;
+/** Duration of the animated move between slides. */
 const SCROLL_MS = 420;
+/**
+ * Wait for fullscreen to settle before fitting the first slide, otherwise it fits the old size.
+ */
 const FIRST_SLIDE_DELAY_MS = 260;
 
+/** Excalidraw's setting for how frame outlines and names are drawn. */
 type FrameRendering = AppState["frameRendering"];
 
+/** Everything the editor needs to show and drive a presentation. */
 export interface Presentation {
   presenting: boolean;
   index: number;
@@ -23,6 +30,10 @@ export interface Presentation {
   toggleLaser: () => void;
 }
 
+/**
+ * Runs a slideshow over the drawing's frames: each frame is a slide, shown fullscreen with
+ * Excalidraw's own UI hidden. A drawing with no frames is presented as one overview.
+ */
 export function usePresentation(
   api: ExcalidrawImperativeAPI | null,
   rootRef: RefObject<HTMLElement | null>,
@@ -76,6 +87,9 @@ export function usePresentation(
   );
 
   useEffect(() => {
+    // Frame outlines and names are editing aids, not part of a slide. Hide them while presenting
+    // and
+    // put the user's setting back afterwards.
     if (!api || !presenting) return;
     const base = savedRendering.current;
     if (base) {
@@ -88,6 +102,8 @@ export function usePresentation(
 
   useEffect(() => {
     if (!presenting) return;
+    // Move to the current slide whenever it changes, and fit it again if the window is resized,
+    // which includes entering or leaving fullscreen.
     const timer = setTimeout(() => show(index), index === 0 ? FIRST_SLIDE_DELAY_MS : 0);
     const refit = () => show(index);
     window.addEventListener("resize", refit);
@@ -104,6 +120,9 @@ export function usePresentation(
 
   useEffect(() => {
     if (!presenting) return;
+    // Handled on the window before Excalidraw sees the key, so arrows and space change slides
+    // instead
+    // of panning the canvas. Leaving fullscreen with the browser's own Esc also ends the show.
     const onKeyDown = (event: KeyboardEvent) => {
       const action = keyToAction(event);
       if (!action) return;
@@ -128,6 +147,7 @@ export function usePresentation(
   }, [presenting, next, prev, count, toggleLaser, stop]);
 
   useEffect(
+    // Leave fullscreen if the editor is closed in the middle of a presentation.
     () => () => {
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     },

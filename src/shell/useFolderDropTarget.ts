@@ -4,6 +4,11 @@ import { canMoveFolder } from "../domain/folderTree";
 import { useLibrary } from "../features/library/LibraryContext";
 import { useDrag } from "./DragContext";
 
+/**
+ * Turns an element into a place drawings or folders can be dropped (null means the library root).
+ * It only highlights and accepts drops that would change something and, for folders, that would not
+ * create a cycle.
+ */
 export function useFolderDropTarget(targetId: FolderId | null) {
   const { dragging, setDragging } = useDrag();
   const { folders, drawings, moveDrawing, moveFolder } = useLibrary();

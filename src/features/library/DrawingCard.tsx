@@ -11,6 +11,10 @@ import { useDragSource } from "../../shell/useDragSource";
 import { useLibrary } from "./LibraryContext";
 import { drawingMenuEntries } from "./menuEntries";
 
+/**
+ * A drawing in a grid: preview, name, where it lives and when it changed. It can be dragged into a
+ * folder, favorited with the star, and has a menu on right click or the more button.
+ */
 export function DrawingCard({
   meta,
   showLocation = false,

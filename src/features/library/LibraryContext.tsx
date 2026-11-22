@@ -17,8 +17,13 @@ import { downloadBlob } from "../../shared/download";
 import { buildBackup, parseBackup, restoreBackup } from "../backup/backup";
 import type { ObservableLibraryRepository } from "../../storage/ChangeNotifyingRepository";
 
+/** Name given to a new folder. The UI immediately starts renaming it. */
 const DEFAULT_FOLDER_NAME = "New folder";
 
+/**
+ * The library as the UI sees it: the data (active and trashed drawings, folders) and every action.
+ * Actions report failures to the user themselves, so callers need no error handling.
+ */
 interface LibraryValue {
   drawings: DrawingMeta[] | null;
   trashed: DrawingMeta[];
@@ -42,6 +47,7 @@ interface LibraryValue {
 
 const LibraryContext = createContext<LibraryValue | null>(null);
 
+/** Shows an error to the user. A dialog is enough for the rare failures that reach here. */
 const reportFailure = (error: unknown): void => {
   window.alert(error instanceof Error ? error.message : "Something went wrong.");
 };
@@ -51,6 +57,12 @@ interface LibraryProviderProps {
   children: ReactNode;
 }
 
+/**
+ * Loads the library and keeps it current. It subscribes to the repository, so any write, including
+ * a
+ * background autosave, refreshes the lists. On startup it also permanently removes drawings that
+ * have been in the trash longer than the retention period.
+ */
 export function LibraryProvider({ repository, children }: LibraryProviderProps) {
   const navigate = useNavigate();
   const drawingMatch = useMatch("/d/:drawingId");
@@ -98,6 +110,8 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
   const importFile = useCallback(
     async (file: File, folderId: FolderId | null = null) => {
       try {
+        // A backup is also a .json file, so try it as a backup first. Anything else is imported as
+        // a drawing.
         if (/\.(json|excalidraw)$/i.test(file.name)) {
           const backup = await file
             .text()
@@ -251,6 +265,9 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
 
       const doomed = descendantIds(folders, folder.id);
       const openDrawing = all.find((meta) => meta.id === openDrawingId);
+      // If the open drawing or folder is about to disappear, go home first so the page is not left
+      // showing
+      // something that no longer exists.
       const insideDoomed =
         (openFolderId !== undefined && doomed.has(openFolderId as FolderId)) ||
         (openDrawing?.folderId != null && doomed.has(openDrawing.folderId));
@@ -306,6 +323,7 @@ export function LibraryProvider({ repository, children }: LibraryProviderProps) 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }
 
+/** The library data and actions. Throws outside a `LibraryProvider`. */
 export function useLibrary(): LibraryValue {
   const value = useContext(LibraryContext);
   if (!value) throw new Error("useLibrary must be used inside a LibraryProvider");

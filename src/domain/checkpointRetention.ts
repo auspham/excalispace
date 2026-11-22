@@ -2,6 +2,7 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
+/** The part of a version that retention needs: its id and when it was created. */
 export interface RetentionCandidate {
   id: string;
   createdAt: number;
@@ -10,7 +11,9 @@ export interface RetentionCandidate {
 interface RetentionTier {
   /** A version belongs to the first tier whose limit is above its age. */
   maxAgeMs: number;
-  /** Within the tier, keep only the newest version of each time slot this long. `null` keeps all. */
+  /**
+   * Within the tier, keep only the newest version of each time slot this long. `null` keeps all.
+   */
   slotLengthMs: number | null;
 }
 
@@ -27,6 +30,14 @@ export const RETENTION_TIERS: readonly RetentionTier[] = [
 const findTier = (ageMs: number): number =>
   RETENTION_TIERS.findIndex((tier) => ageMs < tier.maxAgeMs);
 
+/**
+ * Returns the ids of versions that should be deleted under `RETENTION_TIERS`.
+ *
+ * The newest version is always kept. Every other version is looked up by its age. Within a tier
+ * that thins history, versions are grouped into time slots and only the newest one in each slot
+ * survives, so a version in an already taken slot expires. Versions older than the last tier
+ * expire outright. The result does not depend on the order of the input.
+ */
 export const selectExpiredCheckpoints = (
   candidates: readonly RetentionCandidate[],
   now: number,

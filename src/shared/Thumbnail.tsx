@@ -1,5 +1,9 @@
 import { useEffect, useRef } from "react";
 
+/**
+ * Shows a stored preview image. The object URL is created and released in an effect and assigned
+ * straight to the image, which needs no state and stays correct under React strict mode.
+ */
 export function Thumbnail({ blob }: { blob: Blob | null }) {
   const imageRef = useRef<HTMLImageElement>(null);
 
