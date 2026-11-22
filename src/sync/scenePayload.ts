@@ -23,15 +23,8 @@ export async function storedFileIds(db: ManagerDatabase, id: string): Promise<Se
   return new Set(stored.map((file) => file.fileId));
 }
 
-/**
- * Records that scenes were uploaded. A canvas edited while the upload ran keeps its edits marked
- * as not uploaded, since its version moved on. Items deleted for good are now in the remote's
- * list of deletions, so their local reminders can go.
- */
-export async function recordUploads(
-  db: ManagerDatabase,
-  receipts: readonly UploadReceipt[],
-): Promise<void> {
+/** Notes that scenes are stored remotely under these shas. A canvas edited meanwhile stays marked as not uploaded. */
+async function applyReceipts(db: ManagerDatabase, receipts: readonly UploadReceipt[]) {
   const tx = db.transaction("syncState", "readwrite");
   for (const receipt of receipts) {
     const state = await tx.store.get(syncKey("drawing", receipt.id));
@@ -43,6 +36,28 @@ export async function recordUploads(
       sceneDirty: state.sceneVersion !== receipt.version,
     });
   }
+  return tx;
+}
+
+/** Records that local canvases turned out to be the same as the remote's, so they need no upload. */
+export async function recordSettled(
+  db: ManagerDatabase,
+  receipts: readonly UploadReceipt[],
+): Promise<void> {
+  await (
+    await applyReceipts(db, receipts)
+  ).done;
+}
+
+/**
+ * Records that scenes were uploaded. Items deleted for good are now in the remote's list of
+ * deletions, so their local reminders can go.
+ */
+export async function recordUploads(
+  db: ManagerDatabase,
+  receipts: readonly UploadReceipt[],
+): Promise<void> {
+  const tx = await applyReceipts(db, receipts);
   for (const state of await tx.store.getAll()) {
     if (state.removedAt !== null) await tx.store.delete(state.key);
   }

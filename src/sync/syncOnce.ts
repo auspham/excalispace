@@ -2,6 +2,7 @@ import { EMPTY_LIBRARY, type LibraryDocument } from "./libraryDocument";
 import type { LocalPort } from "./LocalPort";
 import { mergeLibrary } from "./mergeLibrary";
 import type { MergeEnv } from "./mergeDrawing";
+import { settleIdenticalScenes } from "./settleScenes";
 import { planPush } from "./planPush";
 import { fetchPulls } from "./pullFetch";
 import { parseLibrary, readRemoteLibrary, serializeLibrary } from "./remoteLibrary";
@@ -28,14 +29,20 @@ async function baseLibrary(local: LocalPort): Promise<LibraryDocument> {
 export async function syncOnce({ remote, local, env }: SyncDeps): Promise<string[]> {
   const head = await remote.readHead();
   const remoteLibrary = head ? await readRemoteLibrary(remote, head) : null;
+  const settled = await settleIdenticalScenes(
+    await local.document(),
+    remoteLibrary ?? EMPTY_LIBRARY,
+    local,
+  );
   const merge = mergeLibrary(
     await baseLibrary(local),
-    await local.document(),
+    settled.document,
     remoteLibrary ?? EMPTY_LIBRARY,
     env(),
   );
   const pulls = head ? await fetchPulls(remote, head, merge, local) : [];
   await local.apply(merge, pulls);
+  await local.markSettled(settled.receipts);
   const plan = await planPush({
     merged: merge.document,
     remote: remoteLibrary ?? EMPTY_LIBRARY,

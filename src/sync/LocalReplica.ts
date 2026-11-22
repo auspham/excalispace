@@ -7,7 +7,7 @@ import { buildLocalDocument } from "./localDocument";
 import type { LibraryDocument } from "./libraryDocument";
 import type { MergeResult } from "./mergeLibrary";
 import { resetSyncState } from "./resetSync";
-import { readScenePayload, recordUploads, storedFileIds } from "./scenePayload";
+import { readScenePayload, recordSettled, recordUploads, storedFileIds } from "./scenePayload";
 
 /** The local library as the sync engine sees it, backed by the browser database. */
 export class LocalReplica implements LocalPort {
@@ -26,6 +26,8 @@ export class LocalReplica implements LocalPort {
     applyRemote(this.db, merge, pulls);
   /** Forgets the remote, so the library is uploaded afresh to a different repo. */
   reset = (): Promise<void> => resetSyncState(this.db);
+  markSettled = (receipts: readonly UploadReceipt[]): Promise<void> =>
+    recordSettled(this.db, receipts);
   finishPush = (receipts: readonly UploadReceipt[]): Promise<void> =>
     recordUploads(this.db, receipts);
 }

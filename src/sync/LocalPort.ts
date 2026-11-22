@@ -34,4 +34,6 @@ export interface LocalPort {
   apply(merge: MergeResult, pulls: readonly PullPayload[]): Promise<void>;
   readScene(id: string): Promise<ScenePayload | null>;
   finishPush(receipts: readonly UploadReceipt[]): Promise<void>;
+  /** Notes that canvases the remote already has, byte for byte, need no upload. */
+  markSettled(receipts: readonly UploadReceipt[]): Promise<void>;
 }

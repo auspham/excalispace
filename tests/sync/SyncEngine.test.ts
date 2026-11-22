@@ -159,6 +159,48 @@ describe("pointing the library at a different repo", () => {
   });
 });
 
+describe("connecting again to a repo the library was already synced to", () => {
+  it("makes no conflict copies when the canvases are the same as the remote's", async () => {
+    const a = await makeDevice(remote);
+    await a.repo.create("Plan", content("r1"));
+    await a.repo.create("Notes", content("r2"));
+    await a.engine.syncNow();
+    await new LocalReplica(a.db).reset();
+    await a.engine.syncNow();
+    await a.engine.syncNow();
+    expect(await names(a)).toEqual(["Notes", "Plan"]);
+    expect(JSON.parse(remote.files().get("library.json") ?? "{}").drawings).toHaveLength(2);
+  });
+
+  it("still keeps a real edit made before connecting again, as a conflict copy", async () => {
+    const a = await makeDevice(remote);
+    const meta = await a.repo.create("Plan", content("r1"));
+    await a.engine.syncNow();
+    const b = await makeDevice(remote);
+    await b.engine.syncNow();
+    tick();
+    await b.repo.saveContent(meta.id, content("r1", "fromB"));
+    await b.engine.syncNow();
+    await new LocalReplica(a.db).reset();
+    tick();
+    await a.repo.saveContent(meta.id, content("r1", "fromA"));
+    await a.engine.syncNow();
+    expect(await names(a)).toEqual(["Plan", "Plan (conflict copy)"]);
+  });
+
+  it("does not lose deletions that are waiting to be uploaded while settling", async () => {
+    const a = await makeDevice(remote);
+    const keep = await a.repo.create("Keep", content("r1"));
+    const gone = await a.repo.create("Gone", content("r2"));
+    await a.engine.syncNow();
+    await a.repo.trash(gone.id);
+    await a.repo.delete(gone.id);
+    await a.engine.syncNow();
+    expect(await a.repo.getMeta(keep.id)).not.toBeNull();
+    expect(remote.files().has(`drawings/${gone.id}/scene.excalidraw`)).toBe(false);
+  });
+});
+
 describe("images", () => {
   const withImage = (fileId: string) => ({
     elements: [image("i1", fileId)],
