@@ -4,7 +4,7 @@ import {
   TRAIL_LIFETIME_MS,
   pruneStrokes,
   trailStrength,
-} from "../src/features/editor/laserModel";
+} from "../src/features/presentation/laserModel";
 
 describe("trailStrength", () => {
   it("is full for a fresh point and zero once expired", () => {

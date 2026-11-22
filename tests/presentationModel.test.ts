@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyToAction, stepIndex } from "../src/features/editor/presentationModel";
+import { keyToAction, stepIndex } from "../src/features/presentation/presentationModel";
 
 describe("keyToAction", () => {
   it("maps forward keys to next", () => {

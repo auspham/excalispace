@@ -7,7 +7,7 @@ import {
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import { safeFilename } from "../../shared/download";
-import { slideFrames } from "./frames";
+import { slideFrames } from "../../domain/frames";
 import { pngsToPdf } from "./pdf";
 
 /** File formats a drawing can be exported to. */

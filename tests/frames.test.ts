@@ -1,6 +1,6 @@
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { describe, expect, it } from "vitest";
-import { slideFrames } from "../src/features/editor/frames";
+import { slideFrames } from "../src/domain/frames";
 
 const el = (id: string, type: string, isDeleted = false): ExcalidrawElement =>
   ({ id, type, isDeleted }) as unknown as ExcalidrawElement;
