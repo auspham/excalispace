@@ -3,6 +3,8 @@ import type { Context } from "../env";
 
 const TOKEN_URL = "https://github.com/login/oauth/access_token";
 const USER_URL = "https://api.github.com/user";
+/** GitHub rejects API requests that carry no User-Agent, and Workers do not send one by default. */
+const USER_AGENT = "excalispace";
 
 /** Tokens from GitHub, with their expiry as times rather than lifetimes. */
 export interface TokenSet {
@@ -64,7 +66,11 @@ export const refreshTokens = (ctx: Context, refreshToken: string) =>
 /** The GitHub username the access token belongs to. */
 export async function fetchLogin(ctx: Context, accessToken: string): Promise<string> {
   const response = await ctx.fetch(USER_URL, {
-    headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/vnd.github+json" },
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": USER_AGENT,
+    },
   });
   const user = userSchema.safeParse(await response.json().catch(() => null));
   if (!user.success) throw new OAuthError("bad_user");

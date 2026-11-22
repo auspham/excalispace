@@ -74,3 +74,18 @@ describe("finishing sign in", () => {
     expect(response.headers.get("Location")).toBe("/?auth-error=bad_verification_code");
   });
 });
+
+describe("looking up the signed in user", () => {
+  it("sends a User-Agent, which GitHub's API requires", async () => {
+    const { fetchLogin } = await import("../../worker/github/oauthClient");
+    let headers: Headers | undefined;
+    const stub = (_url: string, init?: RequestInit) => {
+      headers = new Headers(init?.headers);
+      return new Response('{"login":"octocat"}');
+    };
+    const request = new Request(`${ORIGIN}/x`);
+    expect(await fetchLogin(contextFor(request, stub), "token")).toBe("octocat");
+    expect(headers?.get("User-Agent")).toBeTruthy();
+    expect(headers?.get("Authorization")).toBe("Bearer token");
+  });
+});
