@@ -17,10 +17,15 @@ const ROUTES = new Map<string, Handler>([
   ["POST /api/auth/logout", handleLogout],
 ]);
 
-/** Routes a request: API calls to their handler, and everything else to the static site. */
+/**
+ * Routes a request: API calls to their handler, and everything else to the static site where this
+ * host hands the Worker those requests too. Where it does not, anything but the API is not found.
+ */
 export async function route(ctx: Context): Promise<Response> {
   const { pathname } = new URL(ctx.request.url);
-  if (!pathname.startsWith("/api/")) return ctx.env.ASSETS.fetch(ctx.request);
+  if (!pathname.startsWith("/api/")) {
+    return ctx.env.ASSETS ? ctx.env.ASSETS.fetch(ctx.request) : failure("not_found", 404);
+  }
   const handler = ROUTES.get(`${ctx.request.method} ${pathname}`);
   return handler ? handler(ctx) : failure("not_found", 404);
 }

@@ -1,0 +1,20 @@
+[build]
+  command = "pnpm run build"
+  publish = "dist/client"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Local development: the site comes from Vite, and /api/* from the function, on one address.
+[dev]
+  command = "pnpm run dev"
+  targetPort = 5173
+  framework = "#custom"
+
+# Single page app: every other path gets the app, which routes it. The function answers /api/*
+# first, through its own path setting.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
