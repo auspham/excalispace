@@ -83,13 +83,9 @@ export const drawingMenuEntries = (
   },
 ];
 
-/**
- * Menu for a folder. `onCreatedSubfolder` lets the caller start renaming the folder it just made.
- */
-export const folderMenuEntries = (
+const newInsideEntries = (
   folder: FolderMeta,
   library: LibraryActions,
-  onRename: () => void,
   onCreatedSubfolder: (created: FolderMeta) => void,
 ): MenuEntry[] => [
   {
@@ -107,19 +103,31 @@ export const folderMenuEntries = (
         .createFolder(folder.id)
         .then((created) => created && onCreatedSubfolder(created)),
   },
+];
+
+const moveFolderEntry = (folder: FolderMeta, library: LibraryActions): MenuEntry => ({
+  kind: "submenu",
+  label: "Move to",
+  icon: FolderInput,
+  entries: moveTargets(
+    library.folders,
+    folder.parentId,
+    descendantIds(library.folders, folder.id),
+    (parentId) => void library.moveFolder(folder.id, parentId),
+  ),
+});
+
+/** Menu for a folder. `onCreatedSubfolder` lets the caller start renaming the folder it just made. */
+export const folderMenuEntries = (
+  folder: FolderMeta,
+  library: LibraryActions,
+  onRename: () => void,
+  onCreatedSubfolder: (created: FolderMeta) => void,
+): MenuEntry[] => [
+  ...newInsideEntries(folder, library, onCreatedSubfolder),
   { kind: "separator" },
   { kind: "item", label: "Rename", icon: Pencil, onSelect: onRename },
-  {
-    kind: "submenu",
-    label: "Move to",
-    icon: FolderInput,
-    entries: moveTargets(
-      library.folders,
-      folder.parentId,
-      descendantIds(library.folders, folder.id),
-      (parentId) => void library.moveFolder(folder.id, parentId),
-    ),
-  },
+  moveFolderEntry(folder, library),
   { kind: "separator" },
   {
     kind: "item",
