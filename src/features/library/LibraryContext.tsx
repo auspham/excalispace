@@ -16,7 +16,7 @@ export interface LibraryValue {
   trashed: DrawingMeta[];
   folders: FolderMeta[];
   createDrawing: (folderId?: FolderId | null) => Promise<void>;
-  importFile: (file: File, folderId?: FolderId | null) => Promise<void>;
+  importFiles: (files: readonly File[], folderId?: FolderId | null) => Promise<void>;
   exportBackup: () => Promise<void>;
   renameDrawing: (id: DrawingId, name: string) => Promise<void>;
   duplicateDrawing: (id: DrawingId) => Promise<void>;

@@ -7,6 +7,12 @@ import { type LibraryBackup, parseBackup } from "../backup/backupFormat";
 
 type Navigate = (to: string) => void;
 
+/** Where an imported drawing goes, and whether it is opened afterwards. */
+export interface ImportTarget {
+  folderId: FolderId | null;
+  open: boolean;
+}
+
 /** The drawing's name taken from its file name, without the extension or a doubled `.excalidraw`. */
 const nameFromFile = (fileName: string): string =>
   fileName.replace(/(\.excalidraw)?\.(excalidraw|json|png|svg)$/i, "") || "Imported drawing";
@@ -39,7 +45,7 @@ export async function importFile(
   repository: LibraryRepository,
   navigate: Navigate,
   file: File,
-  folderId: FolderId | null,
+  target: ImportTarget = { folderId: null, open: true },
 ): Promise<void> {
   try {
     const backup = await readBackupFile(file);
@@ -48,9 +54,9 @@ export async function importFile(
     const meta = await repository.create(
       nameFromFile(file.name),
       { elements, appState, files },
-      folderId,
+      target.folderId,
     );
-    navigate(`/d/${meta.id}`);
+    if (target.open) navigate(`/d/${meta.id}`);
   } catch {
     window.alert("That file is not a valid Excalidraw drawing or library backup.");
   }
@@ -62,4 +68,19 @@ export async function downloadBackup(repository: LibraryRepository): Promise<voi
   const day = new Date().toISOString().slice(0, 10);
   const blob = new Blob([JSON.stringify(backup)], { type: "application/json" });
   downloadBlob(blob, `excalidraw-library-${day}.json`);
+}
+
+/**
+ * Imports several files one after another. A single drawing opens when it is done, as with one
+ * file. With more, the user stays where they are, since there is no one drawing to show.
+ */
+export async function importFiles(
+  repository: LibraryRepository,
+  navigate: Navigate,
+  files: readonly File[],
+  folderId: FolderId | null,
+): Promise<void> {
+  for (const file of files) {
+    await importFile(repository, navigate, file, { folderId, open: files.length === 1 });
+  }
 }

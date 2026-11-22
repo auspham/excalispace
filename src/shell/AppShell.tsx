@@ -1,4 +1,7 @@
 import { Outlet } from "react-router";
+import { DropOverlay } from "../features/import/DropOverlay";
+import { ImportDialog } from "../features/import/ImportDialog";
+import { useLibraryFileDrop } from "../features/import/useLibraryFileDrop";
 import { UpdateNotice } from "../features/pwa/UpdateNotice";
 import { useOpenSettingsAfterSignIn } from "../features/account/useOpenSettingsAfterSignIn";
 import { DragProvider } from "./DragContext";
@@ -13,6 +16,7 @@ import { useShell } from "./ShellContext";
 export function AppShell() {
   const { sidebarOpen, toggleSidebar } = useShell();
   useOpenSettingsAfterSignIn();
+  const dropping = useLibraryFileDrop();
   return (
     <DragProvider>
       <div className="shell" data-sidebar={sidebarOpen ? "open" : "closed"}>
@@ -28,6 +32,8 @@ export function AppShell() {
           <Outlet />
         </main>
         <SettingsDialog />
+        <ImportDialog />
+        {dropping && <DropOverlay />}
         <UpdateNotice />
       </div>
     </DragProvider>
