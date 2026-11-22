@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import { CreateActions } from "../library/CreateActions";
-import { greeting } from "./homeSearch";
+import { useAccount } from "../account/AccountContext";
+import { greetingFor } from "./homeSearch";
 
 interface HomeHeroProps {
   isEmpty: boolean;
@@ -10,9 +11,10 @@ interface HomeHeroProps {
 
 /** The top of the home page: a greeting, the search field and the create buttons. */
 export function HomeHero({ isEmpty, query, onQueryChange }: HomeHeroProps) {
+  const { firstName } = useAccount();
   return (
     <header className="hero">
-      <h1 className="hero-title">{greeting(new Date().getHours())}</h1>
+      <h1 className="hero-title">{greetingFor(new Date().getHours(), firstName)}</h1>
       <p className="hero-subtitle">
         {isEmpty ? "Start your first drawing." : "Pick up where you left off."}
       </p>

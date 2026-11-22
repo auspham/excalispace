@@ -3,6 +3,7 @@ import { WorkerTokenSource } from "../../cloud/authClient";
 import { GitHubClient } from "../../cloud/GitHubClient";
 import type { SyncStatus } from "../../sync/syncStatus";
 import { type RemoteChange, IDLE_SIGNAL, useSyncEngine } from "./useSyncEngine";
+import { useFirstName } from "./useFirstName";
 import { useAccountState } from "./useAccountState";
 import { useAppSlug } from "./useAppSlug";
 import type { SyncRuntime } from "./syncRuntime";
@@ -12,6 +13,8 @@ type AccountActions = ReturnType<typeof useAccountState>;
 /** The account, what sync is doing, and what the user can do about either. */
 export interface AccountValue extends AccountActions {
   appSlug: string | null;
+  /** The signed in user's first name, for greetings. Null when signed out. */
+  firstName: string | null;
   syncStatus: SyncStatus;
   /** Syncs now. Does nothing when no repo is connected. */
   syncNow: () => Promise<void>;
@@ -36,16 +39,18 @@ export function AccountProvider({
   const signal = engine?.status ?? IDLE_SIGNAL;
   const syncStatus = useSyncExternalStore(signal.subscribe, signal.get);
   const appSlug = useAppSlug();
+  const firstName = useFirstName(account.state, client);
 
   const value = useMemo<AccountValue>(
     () => ({
       ...account,
       appSlug,
+      firstName,
       syncStatus,
       remoteChange,
       syncNow: async () => void (await engine?.syncNow()),
     }),
-    [account, appSlug, syncStatus, remoteChange, engine],
+    [account, appSlug, firstName, syncStatus, remoteChange, engine],
   );
   return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
 }
