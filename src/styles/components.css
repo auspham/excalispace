@@ -693,3 +693,37 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow-pop);
 }
+
+.spinner {
+  flex: none;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+.hero-syncing,
+.sidebar-syncing {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.hero-syncing {
+  justify-content: center;
+}
+
+.sidebar-syncing {
+  margin: 4px 8px 8px;
+  font-size: 0.78125rem;
+  color: var(--muted);
+}
