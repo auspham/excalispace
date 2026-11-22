@@ -3,6 +3,8 @@ const KEY = "excalispace:signed-in";
 /** What the page learned from the address it was opened with, after GitHub sent the user back. */
 export interface SignInRedirect {
   signedIn: boolean;
+  /** The user has just installed the GitHub App. */
+  installed: boolean;
   /** The Worker's reason when sign-in failed. */
   error: string | null;
 }
@@ -37,17 +39,27 @@ export const clearSignedIn = (): void => {
 };
 
 /**
- * Reads the `?signed-in=1` or `?auth-error=` that the sign-in callback adds to the address, and
+ * Reads the `?signed-in=1`, `?installed=1` or `?auth-error=` that GitHub and the callback add to the address, and
  * removes it so a reload does not repeat it. Remembers a successful sign-in.
  */
 export function consumeSignInRedirect(): SignInRedirect {
   const url = new URL(window.location.href);
   const signedIn = url.searchParams.has("signed-in");
+  const installed = url.searchParams.has("installed");
   const error = url.searchParams.get("auth-error");
-  if (!signedIn && error === null) return { signedIn: false, error: null };
+  if (!signedIn && !installed && error === null) return { signedIn, installed, error };
   url.searchParams.delete("signed-in");
+  url.searchParams.delete("installed");
   url.searchParams.delete("auth-error");
   window.history.replaceState(window.history.state, "", url);
   if (signedIn) markSignedIn();
-  return { signedIn, error };
+  return { signedIn, installed, error };
 }
+
+let seen: SignInRedirect | undefined;
+
+/**
+ * What the address said about signing in, read once for the page's life. Reading it removes it
+ * from the address, and React may start things twice in development, so the result is kept.
+ */
+export const pageSignInRedirect = (): SignInRedirect => (seen ??= consumeSignInRedirect());

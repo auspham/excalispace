@@ -1,4 +1,5 @@
 import { Outlet } from "react-router";
+import { useOpenSettingsAfterSignIn } from "../features/account/useOpenSettingsAfterSignIn";
 import { DragProvider } from "./DragContext";
 import { SettingsDialog } from "./settings/SettingsDialog";
 import { Sidebar } from "./sidebar/Sidebar";
@@ -10,6 +11,7 @@ import { useShell } from "./ShellContext";
  */
 export function AppShell() {
   const { sidebarOpen, toggleSidebar } = useShell();
+  useOpenSettingsAfterSignIn();
   return (
     <DragProvider>
       <div className="shell" data-sidebar={sidebarOpen ? "open" : "closed"}>

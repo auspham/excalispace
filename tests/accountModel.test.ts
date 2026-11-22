@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  autoConnectTarget,
   cloudBadge,
   describeSync,
   repoProblem,
@@ -71,5 +72,17 @@ describe("describing sync", () => {
       tone: "dirty",
     });
     expect(cloudBadge(INITIAL_SYNC_STATUS)).toEqual({ label: "Synced", tone: "saved" });
+  });
+});
+
+describe("autoConnectTarget", () => {
+  it("connects a single usable repo without asking", () => {
+    expect(autoConnectTarget([priv])).toEqual(priv);
+  });
+
+  it("asks when there is a choice, or when the only repo cannot be used", () => {
+    expect(autoConnectTarget([priv, { ...priv, name: "more" }])).toBeNull();
+    expect(autoConnectTarget([pub])).toBeNull();
+    expect(autoConnectTarget([])).toBeNull();
   });
 });

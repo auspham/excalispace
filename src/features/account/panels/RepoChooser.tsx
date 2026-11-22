@@ -3,7 +3,6 @@ import type { AccessibleRepo } from "../../../cloud/repoList";
 import { useLibrary } from "../../library/LibraryContext";
 import { useConnect } from "./useConnect";
 import { RepoList } from "./RepoList";
-import { SignOutButton } from "./SignOutButton";
 
 /** What connecting does to the library, in numbers the user can check. */
 const connectNote = (drawingCount: number): string =>
@@ -12,12 +11,20 @@ const connectNote = (drawingCount: number): string =>
     : `Your ${drawingCount} drawing${drawingCount === 1 ? "" : "s"} will be uploaded, and drawings already in the repository will be downloaded.`;
 
 /** Lists the repositories the app can see, so the user chooses where their drawings are kept. */
-export function RepoChooser({ login, repos }: { login: string; repos: readonly AccessibleRepo[] }) {
+export function RepoChooser({
+  login,
+  repos,
+  notice,
+}: {
+  login: string;
+  repos: readonly AccessibleRepo[];
+  notice?: string;
+}) {
   const { drawings } = useLibrary();
   const [chosen, setChosen] = useState<AccessibleRepo | null>(
     () => repos.find((repo) => repo.isPrivate) ?? null,
   );
-  const { problem, busy, submit } = useConnect(chosen);
+  const { problem, busy, submit } = useConnect(chosen, notice);
 
   return (
     <div className="repo-chooser">
@@ -40,7 +47,6 @@ export function RepoChooser({ login, repos }: { login: string; repos: readonly A
         >
           {busy ? "Connecting..." : "Connect"}
         </button>
-        <SignOutButton />
       </div>
     </div>
   );

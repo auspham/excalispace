@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { type TokenSource, signOut } from "../../cloud/authClient";
 import type { GitHubClient } from "../../cloud/GitHubClient";
 import type { AccessibleRepo } from "../../cloud/repoList";
@@ -7,6 +7,7 @@ import { readRepoSelection, writeRepoSelection } from "../../cloud/repoSelection
 import type { LocalReplica } from "../../sync/LocalReplica";
 import { connectRepo } from "./connectRepo";
 import { useAccountLoader } from "./useAccountLoader";
+import { useAutoConnect } from "./useAutoConnect";
 
 /** Whether this repo is a different one from the one that was remembered. */
 const isDifferentRepo = (repo: AccessibleRepo): boolean => {
@@ -20,6 +21,7 @@ const isDifferentRepo = (repo: AccessibleRepo): boolean => {
  */
 export function useAccountState(tokens: TokenSource, client: GitHubClient, replica: LocalReplica) {
   const { state, set, refresh } = useAccountLoader(tokens, client);
+  const [declined, setDeclined] = useState(false);
 
   const connect = useCallback(
     async (repo: AccessibleRepo): Promise<string | null> => {
@@ -33,6 +35,7 @@ export function useAccountState(tokens: TokenSource, client: GitHubClient, repli
   );
 
   const disconnect = useCallback(async () => {
+    setDeclined(true);
     writeRepoSelection(null);
     await replica.reset();
     await refresh();
@@ -43,8 +46,11 @@ export function useAccountState(tokens: TokenSource, client: GitHubClient, repli
     await signOut();
     clearSignedIn();
     tokens.invalidate();
+    setDeclined(false);
     set({ status: "signed-out" });
   }, [disconnect, tokens, set]);
+
+  useAutoConnect(state, declined, connect, set);
 
   return { state, refresh, connect, disconnect, signOut: leave };
 }

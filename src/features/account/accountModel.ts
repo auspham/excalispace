@@ -9,7 +9,7 @@ export type AccountState =
   | { status: "signed-out" }
   | { status: "error"; message: string }
   | { status: "needs-install"; login: string }
-  | { status: "choose-repo"; login: string; repos: AccessibleRepo[] }
+  | { status: "choose-repo"; login: string; repos: AccessibleRepo[]; notice?: string }
   | { status: "ready"; login: string; repo: RepoRef };
 
 const sameRepo = (a: RepoRef, b: RepoRef): boolean => a.owner === b.owner && a.name === b.name;
@@ -30,6 +30,13 @@ export function resolveAccount(
   if (repos.length === 0) return { status: "needs-install", login };
   return { status: "choose-repo", login, repos: [...repos] };
 }
+
+/**
+ * The repo to connect without asking, when there is exactly one and it can be used. The user
+ * already picked it on GitHub's install page, so asking again would be a pointless step.
+ */
+export const autoConnectTarget = (repos: readonly AccessibleRepo[]): AccessibleRepo | null =>
+  repos.length === 1 && repos[0]?.isPrivate ? repos[0] : null;
 
 /** Why a repo cannot be used, or null if it can. Drawings must stay private, and other people's code must stay untouched. */
 export function repoProblem(repo: AccessibleRepo, contents: RepoState | null): string | null {

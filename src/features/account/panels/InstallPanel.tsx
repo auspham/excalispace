@@ -1,24 +1,17 @@
 import { ExternalLink } from "lucide-react";
 import { SettingRow } from "../../../shell/settings/SettingRow";
 import { useAccount } from "../AccountContext";
-import { SignOutButton } from "./SignOutButton";
 
 const STEPS =
   'Create a private repository on GitHub, then install the app on it. On GitHub\'s page choose "Only select repositories" and pick just that one: the app can then see nothing else. Come back to this tab afterwards and it will appear here.';
 
 /** Shown when the app is not installed on any repository yet. */
-export function InstallPanel({ login }: { login: string }) {
+export function InstallPanel() {
   const { appSlug } = useAccount();
   const installUrl = appSlug ? `https://github.com/apps/${appSlug}/installations/new` : null;
 
   return (
     <>
-      <SettingRow
-        title={`Signed in as ${login}`}
-        description="Now choose where your drawings are kept."
-      >
-        <SignOutButton />
-      </SettingRow>
       <SettingRow
         title="Install on a repository"
         description={

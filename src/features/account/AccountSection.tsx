@@ -16,9 +16,9 @@ function AccountBody({ state }: { state: AccountState }) {
     case "signed-out":
       return <SignedOutPanel />;
     case "needs-install":
-      return <InstallPanel login={state.login} />;
+      return <InstallPanel />;
     case "choose-repo":
-      return <RepoChooser login={state.login} repos={state.repos} />;
+      return <RepoChooser login={state.login} repos={state.repos} notice={state.notice} />;
     case "ready":
       return <ConnectedPanel login={state.login} repo={state.repo} />;
   }

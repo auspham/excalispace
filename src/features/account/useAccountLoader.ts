@@ -1,20 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TokenSource } from "../../cloud/authClient";
 import type { GitHubClient } from "../../cloud/GitHubClient";
-import { type SignInRedirect, consumeSignInRedirect } from "../../cloud/signInHint";
+import { pageSignInRedirect } from "../../cloud/signInHint";
 import type { AccountState } from "./accountModel";
 import { loadAccount } from "./loadAccount";
 
-let redirect: SignInRedirect | undefined;
-
-/**
- * What the address said about signing in, read once for the page's life. Reading it removes it
- * from the address, and React may start the loader twice in development, so the result is kept.
- */
-const pageRedirect = (): SignInRedirect => (redirect ??= consumeSignInRedirect());
-
 const startingState = (): AccountState => {
-  const { error } = pageRedirect();
+  const { error } = pageSignInRedirect();
   return error
     ? { status: "error", message: `GitHub sign-in failed (${error}).` }
     : { status: "loading" };
