@@ -5,3 +5,4 @@ dist
 *.local
 public/fonts
 .DS_Store
+*.tsbuildinfo

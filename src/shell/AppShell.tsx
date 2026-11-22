@@ -1,0 +1,31 @@
+import { Outlet } from "react-router";
+import { DragProvider } from "./DragContext";
+import { SettingsDialog } from "./settings/SettingsDialog";
+import { Sidebar } from "./sidebar/Sidebar";
+import { useShell } from "./ShellContext";
+
+/**
+ * The page frame: sidebar, content area, settings dialog, and a backdrop that closes the sidebar
+ * on small screens.
+ */
+export function AppShell() {
+  const { sidebarOpen, toggleSidebar } = useShell();
+  return (
+    <DragProvider>
+      <div className="shell" data-sidebar={sidebarOpen ? "open" : "closed"}>
+        <Sidebar />
+        <button
+          type="button"
+          className="shell-backdrop"
+          aria-label="Close sidebar"
+          tabIndex={-1}
+          onClick={toggleSidebar}
+        />
+        <main className="shell-main">
+          <Outlet />
+        </main>
+        <SettingsDialog />
+      </div>
+    </DragProvider>
+  );
+}

@@ -4,6 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Excalidraw</title>
+    <script>
+      (function () {
+        try {
+          var settings = JSON.parse(localStorage.getItem("excalidraw-manager:settings") || "null");
+          var app = settings && settings.app;
+          if (app !== "light" && app !== "dark" && app !== "system") {
+            var legacy = localStorage.getItem("excalidraw-manager:theme");
+            app = legacy === "light" || legacy === "dark" ? legacy : "system";
+          }
+          var dark =
+            app === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : app === "dark";
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+        } catch (error) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+    <script>
+      window.EXCALIDRAW_ASSET_PATH = "/";
+    </script>
   </head>
   <body>
     <div id="root"></div>
