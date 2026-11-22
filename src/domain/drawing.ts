@@ -58,3 +58,7 @@ export const sortDrawings = (drawings: readonly DrawingMeta[], sort: DrawingSort
     }
     return sort === "modified" ? b.updatedAt - a.updatedAt : b.createdAt - a.createdAt;
   });
+
+/** Whether a drawing is in Recently deleted. Tolerates older records without the field. */
+export const isTrashed = (meta: DrawingMeta): boolean =>
+  meta.deletedAt !== null && meta.deletedAt !== undefined;

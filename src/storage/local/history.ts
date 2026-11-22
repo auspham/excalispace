@@ -7,6 +7,9 @@ import type { ManagerDB, StoredFile } from "./db";
  * A read-write transaction over every store the history code touches. Using one transaction
  * keeps a version, its images and any pruning atomic.
  */
+/** Every store a save or a history operation may touch, opened together in one transaction. */
+export const HISTORY_STORES = ["meta", "scenes", "files", "checkpoints", "historyFiles"] as const;
+
 export type HistoryTx = IDBPTransaction<
   ManagerDB,
   ["meta", "scenes", "files", "checkpoints", "historyFiles"],
