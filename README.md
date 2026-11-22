@@ -26,7 +26,7 @@ The built app is a PWA. After the first visit a service worker stores everything
 
 The site and the API run on one address, `https://excalidraw.auspham.dev`. `netlify.toml` builds with `pnpm run build`, publishes `dist/client`, and sends every other path to `index.html` so the app can route it. The sign-in routes are a Netlify function, `netlify/functions/api.ts`, which answers everything under `/api/` with the same code as the Cloudflare Worker in `worker/`.
 
-Set these environment variables in the site's settings (Site configuration, then Environment variables), for the Functions scope. Mark the two secrets as secret values:
+Set these environment variables in the site's settings (Site configuration, then Environment variables), for the Functions scope. Mark `GITHUB_CLIENT_SECRET` and `SESSION_SECRET` as secret values. The other two are public, and `netlify.toml` exempts them from Netlify's secrets scan, which would otherwise fail the build because a short name like the slug also appears in the code:
 
 | Variable               | Value                                                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
