@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { AccessibleRepo } from "../../../cloud/repoList";
 import { useLibrary } from "../../library/LibraryContext";
 import { useConnect } from "./useConnect";
+import { AddRepoLink } from "./AddRepoLink";
 import { RepoList } from "./RepoList";
 
 /** What connecting does to the library, in numbers the user can check. */
@@ -33,6 +34,7 @@ export function RepoChooser({
         {connectNote(drawings?.length ?? 0)}
       </p>
       <RepoList repos={repos} chosen={chosen} onChoose={setChosen} />
+      <AddRepoLink />
       {problem && (
         <p className="account-error" role="alert">
           {problem}
