@@ -10,7 +10,7 @@ import {
 } from "./syncStatus";
 
 /** The longest a local change waits before it is uploaded. Changes made in the meantime go in the same commit. */
-export const PUSH_DELAY_MS = 30_000;
+export const PUSH_DELAY_MS = 10_000;
 
 /** Another device can commit between our read and our write. Each retry merges again. */
 const MAX_ATTEMPTS = 3;
