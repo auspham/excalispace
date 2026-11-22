@@ -7,7 +7,7 @@ import { SignOutButton } from "./SignOutButton";
 
 /** Shown while a repository is connected: where drawings go, how syncing is doing, and the ways out. */
 export function ConnectedPanel({ login, repo }: { login: string; repo: RepoRef }) {
-  const { syncStatus, syncNow, disconnect } = useAccount();
+  const { syncStatus, syncNow, startChange } = useAccount();
 
   return (
     <>
@@ -26,9 +26,9 @@ export function ConnectedPanel({ login, repo }: { login: string; repo: RepoRef }
       </SettingRow>
       <SettingRow
         title="Account"
-        description="Changing the repository uploads your whole library to the new one. Nothing is deleted from the old one."
+        description="Changing the repository uploads your whole library to the new one. Nothing is deleted from the old one, and you can cancel."
       >
-        <button type="button" className="button" onClick={() => void disconnect()}>
+        <button type="button" className="button" onClick={() => void startChange()}>
           Change repository
         </button>
         <SignOutButton />

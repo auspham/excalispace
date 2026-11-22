@@ -8,6 +8,7 @@ import type { AccountState } from "./accountModel";
 
 /** The panel for the account's current state. */
 function AccountBody({ state }: { state: AccountState }) {
+  const { choices, cancelChange } = useAccount();
   switch (state.status) {
     case "loading":
       return <MessagePanel message="Checking your GitHub account..." canRetry={false} />;
@@ -20,7 +21,16 @@ function AccountBody({ state }: { state: AccountState }) {
     case "choose-repo":
       return <RepoChooser login={state.login} repos={state.repos} notice={state.notice} />;
     case "ready":
-      return <ConnectedPanel login={state.login} repo={state.repo} />;
+      return choices ? (
+        <RepoChooser
+          login={state.login}
+          repos={choices}
+          current={state.repo}
+          onCancel={cancelChange}
+        />
+      ) : (
+        <ConnectedPanel login={state.login} repo={state.repo} />
+      );
   }
 }
 

@@ -14,16 +14,18 @@ export function SidebarFooter() {
 
   return (
     <div className="sidebar-footer">
-      <IconButton label="Toggle theme" onClick={toggleAppTheme}>
-        <ThemeIcon size={16} strokeWidth={1.75} />
-      </IconButton>
-      <IconButton label="Settings" onClick={openSettings}>
-        <Settings size={16} strokeWidth={1.75} />
-      </IconButton>
-      <IconButton label="Import .excalidraw file" onClick={importer.open}>
-        <Upload size={16} strokeWidth={1.75} />
-      </IconButton>
       <AccountButton />
+      <div className="footer-actions">
+        <IconButton label="Toggle theme" onClick={toggleAppTheme}>
+          <ThemeIcon size={16} strokeWidth={1.75} />
+        </IconButton>
+        <IconButton label="Settings" onClick={openSettings}>
+          <Settings size={16} strokeWidth={1.75} />
+        </IconButton>
+        <IconButton label="Import .excalidraw file" onClick={importer.open}>
+          <Upload size={16} strokeWidth={1.75} />
+        </IconButton>
+      </div>
       {importer.input}
     </div>
   );

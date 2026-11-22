@@ -276,6 +276,7 @@
 .sidebar-footer {
   display: flex;
   gap: 2px;
+  align-items: center;
   padding-top: 8px;
   border-top: 1px solid var(--border);
 }
