@@ -86,11 +86,18 @@ async function shareVersionImages(db: UpgradeDb, tx: UpgradeTx): Promise<void> {
   }
 }
 
+/** Bookkeeping for syncing with a remote repo. Existing items need no record: they count as never synced. */
+async function addSyncState(db: UpgradeDb): Promise<void> {
+  db.createObjectStore("syncState", { keyPath: "key" });
+  db.createObjectStore("syncHead");
+}
+
 const MIGRATIONS: readonly Migration[] = [
   { version: 1, run: createInitialStores },
   { version: 2, run: addFolders },
   { version: 3, run: addFavoritesTrashAndVersions },
   { version: 4, run: shareVersionImages },
+  { version: 5, run: addSyncState },
 ];
 
 /** Applies every migration newer than the database's current version, oldest first. */

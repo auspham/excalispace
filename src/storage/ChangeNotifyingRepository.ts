@@ -129,6 +129,11 @@ export class ChangeNotifyingRepository implements ObservableLibraryRepository {
     return this.notify(this.inner.deleteFolder(id));
   }
 
+  /** Tells subscribers that data changed behind this repository's back, such as a sync. */
+  notifyChanged(): void {
+    for (const listener of this.listeners) listener();
+  }
+
   /** Runs the write, then notifies. A failed write rejects without notifying. */
   private async notify<T>(operation: Promise<T>): Promise<T> {
     const result = await operation;
