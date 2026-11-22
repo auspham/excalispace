@@ -3,6 +3,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useMemo } from "react";
 import type { DrawingContent } from "../../domain/drawing";
 import { useSettings } from "../../shared/settings";
+import { useAccount } from "../account/AccountContext";
 import { useShell } from "../../shell/ShellContext";
 import { EditorMainMenu } from "./EditorMainMenu";
 import type { SaveController } from "./SaveController";
@@ -23,6 +24,7 @@ interface EditorCanvasProps {
 export function EditorCanvas({ content, name, controller, presenting, onApi }: EditorCanvasProps) {
   const { canvasTheme, setCanvasPreference } = useSettings();
   const { openSettings } = useShell();
+  const { syncNow } = useAccount();
   // Scroll to the content on open instead of restoring a saved viewport, so a drawing always opens
   // centred on what is in it.
   const initialData = useMemo(() => ({ ...content, scrollToContent: true }), [content]);
@@ -43,7 +45,7 @@ export function EditorCanvas({ content, name, controller, presenting, onApi }: E
         }}
       >
         <EditorMainMenu
-          onSave={() => void controller.flush()}
+          onSave={() => void controller.flush().then(syncNow)}
           onThemeChange={setCanvasPreference}
           onOpenSettings={openSettings}
         />

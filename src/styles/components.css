@@ -585,3 +585,96 @@
   opacity: 0.45;
   cursor: default;
 }
+
+.repo-list {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  margin: 12px 0;
+  list-style: none;
+}
+
+.repo-option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.repo-option.selected {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+
+.repo-option[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.repo-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.repo-note {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.account-error {
+  margin: 8px 0;
+  font-size: 0.8125rem;
+  color: var(--danger);
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cloud-status {
+  cursor: pointer;
+  border: 0;
+}
+
+.account-actions {
+  margin-bottom: 18px;
+}
+
+.account-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  cursor: pointer;
+  background: var(--surface-2);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+.account-avatar:hover {
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--accent-ring);
+}
+
+.account-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.footer-actions {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}

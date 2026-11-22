@@ -37,6 +37,11 @@ export class TrashStore {
     await this.deletePermanently([id]);
   }
 
+  /** Permanently removes several drawings at once, whatever state they are in. */
+  deleteMany(ids: readonly DrawingId[]): Promise<void> {
+    return this.deletePermanently(ids);
+  }
+
   async purgeTrashedBefore(timestamp: number): Promise<number> {
     const expired = (await this.listTrashed()).filter((meta) => (meta.deletedAt ?? 0) < timestamp);
     await this.deletePermanently(expired.map((meta) => meta.id));

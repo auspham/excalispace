@@ -5,6 +5,7 @@ import { favoritesOf } from "../src/domain/drawing";
 import { folderContents } from "../src/features/folder/folderContents";
 import {
   greeting,
+  greetingFor,
   matchingDrawings,
   matchingFolders,
   recentDrawings,
@@ -122,5 +123,15 @@ describe("trashSubtitle", () => {
     const now = Date.now();
     const almostGone = now - 29 * 24 * 60 * 60 * 1000 - 1000;
     expect(trashSubtitle(almostGone, now)).toMatch(/· 1 day left$/);
+  });
+});
+
+describe("greetingFor", () => {
+  it("addresses the user when their name is known", () => {
+    expect(greetingFor(14, "Austin")).toBe("Good afternoon, Austin");
+  });
+
+  it("is the plain greeting when it is not", () => {
+    expect(greetingFor(14, null)).toBe("Good afternoon");
   });
 });

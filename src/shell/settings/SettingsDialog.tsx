@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { IconButton } from "../../shared/IconButton";
 import { useModalDialog } from "../../shared/useModalDialog";
 import { useShell } from "../ShellContext";
+import { AccountSection } from "../../features/account/AccountSection";
 import { AppearanceSection } from "./AppearanceSection";
 import { DataSection } from "./DataSection";
 import { LibrarySettingsSection } from "./LibrarySettingsSection";
@@ -32,6 +33,7 @@ export function SettingsDialog() {
         </header>
         <AppearanceSection />
         <LibrarySettingsSection />
+        <AccountSection />
         <DataSection />
       </div>
     </dialog>

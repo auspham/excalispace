@@ -13,6 +13,10 @@ const GREETINGS: readonly { before: number; text: string }[] = [
 export const greeting = (hour: number): string =>
   GREETINGS.find((row) => hour < row.before)?.text ?? "Good evening";
 
+/** The greeting, addressed to the user when their name is known: `Good afternoon, Austin`. */
+export const greetingFor = (hour: number, name: string | null): string =>
+  name ? `${greeting(hour)}, ${name}` : greeting(hour);
+
 /** Drawings most recently edited first. */
 export const recentDrawings = (drawings: readonly DrawingMeta[]): DrawingMeta[] =>
   [...drawings].sort((a, b) => b.updatedAt - a.updatedAt);
