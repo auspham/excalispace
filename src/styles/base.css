@@ -13,7 +13,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 13.5px;
+  font-size: 0.84375rem;
   line-height: 1.5;
   letter-spacing: -0.006em;
   font-feature-settings: "cv11", "ss01", "calt";
@@ -130,4 +130,16 @@ a {
   box-shadow:
     0 0 0 1.5px var(--accent),
     0 0 0 4px var(--accent-soft);
+}
+
+html[data-ui-size="small"] {
+  font-size: 90%;
+}
+
+html[data-ui-size="large"] {
+  font-size: 112.5%;
+}
+
+html[data-ui-size="larger"] {
+  font-size: 125%;
 }

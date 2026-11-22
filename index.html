@@ -17,6 +17,7 @@
           var dark =
             app === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : app === "dark";
           document.documentElement.dataset.theme = dark ? "dark" : "light";
+          document.documentElement.dataset.uiSize = (settings && settings.uiSize) || "default";
         } catch (error) {
           document.documentElement.dataset.theme = "light";
         }

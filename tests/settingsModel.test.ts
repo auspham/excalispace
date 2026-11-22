@@ -8,13 +8,18 @@ import {
 
 describe("parseSettings", () => {
   it("defaults to following the system with a matching canvas", () => {
-    expect(parseSettings(null, null)).toEqual({ app: "system", canvas: "match", sort: "created" });
+    expect(parseSettings(null, null)).toEqual({
+      app: "system",
+      canvas: "match",
+      uiSize: "default",
+      sort: "created",
+    });
   });
 
   it("reads stored settings", () => {
     expect(
       parseSettings(JSON.stringify({ app: "dark", canvas: "light", sort: "name" }), null),
-    ).toEqual({ app: "dark", canvas: "light", sort: "name" });
+    ).toEqual({ app: "dark", canvas: "light", uiSize: "default", sort: "name" });
   });
 
   it("migrates the legacy single theme value to the app theme", () => {
@@ -68,5 +73,20 @@ describe("resolveCanvasTheme", () => {
     expect(resolveCanvasTheme("match", "light")).toBe("light");
     expect(resolveCanvasTheme("light", "dark")).toBe("light");
     expect(resolveCanvasTheme("dark", "light")).toBe("dark");
+  });
+});
+
+describe("interface size", () => {
+  it("defaults to the normal size", () => {
+    expect(parseSettings(null, null).uiSize).toBe("default");
+  });
+
+  it("reads a stored size", () => {
+    expect(parseSettings(JSON.stringify({ uiSize: "larger" }), null).uiSize).toBe("larger");
+  });
+
+  it("falls back to the normal size for an unknown value, and for settings saved before it existed", () => {
+    expect(parseSettings(JSON.stringify({ uiSize: "huge" }), null).uiSize).toBe("default");
+    expect(parseSettings(JSON.stringify({ app: "dark" }), null).uiSize).toBe("default");
   });
 });

@@ -15,6 +15,7 @@ import {
   type CanvasPreference,
   type SortKey,
   type Theme,
+  type UiSize,
   parseSettings,
   resolveAppTheme,
   resolveCanvasTheme,
@@ -61,6 +62,7 @@ interface SettingsValue {
   canvasTheme: Theme;
   setAppPreference: (preference: AppPreference) => void;
   setCanvasPreference: (preference: CanvasPreference) => void;
+  setUiSize: (uiSize: UiSize) => void;
   setSort: (sort: SortKey) => void;
   toggleAppTheme: () => void;
 }
@@ -83,6 +85,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = appTheme;
   }, [appTheme]);
 
+  useEffect(() => {
+    document.documentElement.dataset.uiSize = settings.uiSize;
+  }, [settings.uiSize]);
+
   const update = useCallback((change: Partial<AppSettings>) => {
     setSettings((current) => {
       const next = { ...current, ...change };
@@ -98,6 +104,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       canvasTheme,
       setAppPreference: (app) => update({ app }),
       setCanvasPreference: (canvas) => update({ canvas }),
+      setUiSize: (uiSize) => update({ uiSize }),
       setSort: (sort) => update({ sort }),
       toggleAppTheme: () => update({ app: appTheme === "dark" ? "light" : "dark" }),
     }),

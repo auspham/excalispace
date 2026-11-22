@@ -5,18 +5,26 @@ export type Theme = "light" | "dark";
 export type AppPreference = "system" | "light" | "dark";
 /** Canvas theme choice. `match` follows the app theme. */
 export type CanvasPreference = "match" | "light" | "dark";
+/** How large the interface text is. `default` is the original size. */
+export type UiSize = "small" | "default" | "large" | "larger";
 /** How drawings are sorted. The same set of options as the domain's sort. */
 export type SortKey = DrawingSort;
 
-/** The user's settings: app theme, canvas theme and how drawings are sorted. */
+/** The user's settings: app theme, canvas theme, interface size and how drawings are sorted. */
 export interface AppSettings {
   app: AppPreference;
   canvas: CanvasPreference;
+  uiSize: UiSize;
   sort: SortKey;
 }
 
-/** Settings for a first visit: follow the system, canvas matches the app, newest first. */
-export const DEFAULT_SETTINGS: AppSettings = { app: "system", canvas: "match", sort: "created" };
+/** Settings for a first visit: follow the system, canvas matches the app, normal size, newest first. */
+export const DEFAULT_SETTINGS: AppSettings = {
+  app: "system",
+  canvas: "match",
+  uiSize: "default",
+  sort: "created",
+};
 
 const isTheme = (value: unknown): value is Theme => value === "light" || value === "dark";
 
@@ -25,6 +33,9 @@ const isAppPreference = (value: unknown): value is AppPreference =>
 
 const isSortKey = (value: unknown): value is SortKey =>
   value === "created" || value === "modified" || value === "name";
+
+const isUiSize = (value: unknown): value is UiSize =>
+  value === "small" || value === "default" || value === "large" || value === "larger";
 
 const isCanvasPreference = (value: unknown): value is CanvasPreference =>
   value === "match" || isTheme(value);
@@ -61,6 +72,7 @@ export const parseSettings = (raw: string | null, legacyTheme: string | null): A
   return {
     app: valueOr(stored.app, isAppPreference, DEFAULT_SETTINGS.app),
     canvas: valueOr(stored.canvas, isCanvasPreference, DEFAULT_SETTINGS.canvas),
+    uiSize: valueOr(stored.uiSize, isUiSize, DEFAULT_SETTINGS.uiSize),
     sort: valueOr(stored.sort, isSortKey, DEFAULT_SETTINGS.sort),
   };
 };
