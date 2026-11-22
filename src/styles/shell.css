@@ -63,7 +63,7 @@
 }
 
 .brand-name {
-  font-size: 14.5px;
+  font-size: 0.90625rem;
   font-weight: 650;
   letter-spacing: -0.015em;
 }
@@ -122,7 +122,7 @@
 }
 
 .sidebar-section-label {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
@@ -234,7 +234,7 @@
 
 .tree-count {
   padding: 0 6px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
@@ -270,7 +270,7 @@
 .sidebar-empty {
   margin: 10px 8px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
 }
 
 .sidebar-footer {
@@ -306,7 +306,7 @@
 .nav-count {
   margin-left: auto;
   padding: 0 7px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
   background: var(--active);

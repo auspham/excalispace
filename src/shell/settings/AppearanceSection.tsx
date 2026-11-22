@@ -1,7 +1,7 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { type SegmentedOption, Segmented } from "../../shared/Segmented";
 import { useSettings } from "../../shared/settings";
-import type { AppPreference, CanvasPreference, Theme } from "../../shared/settingsModel";
+import type { AppPreference, CanvasPreference, Theme, UiSize } from "../../shared/settingsModel";
 import { SettingRow } from "./SettingRow";
 
 const APP_OPTIONS: readonly SegmentedOption<AppPreference>[] = [
@@ -14,6 +14,13 @@ const CANVAS_OPTIONS: readonly SegmentedOption<CanvasPreference>[] = [
   { value: "match", label: "Match app", icon: Monitor },
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
+];
+
+const SIZE_OPTIONS: readonly SegmentedOption<UiSize>[] = [
+  { value: "small", label: "Small" },
+  { value: "default", label: "Default" },
+  { value: "large", label: "Large" },
+  { value: "larger", label: "Larger" },
 ];
 
 /** A miniature of the app with its sidebar and canvas, drawn in the themes currently in effect. */
@@ -35,7 +42,8 @@ function ThemePreview({ appTheme, canvasTheme }: { appTheme: Theme; canvasTheme:
 
 /** The app theme and the canvas theme, which are chosen separately. */
 export function AppearanceSection() {
-  const { settings, appTheme, canvasTheme, setAppPreference, setCanvasPreference } = useSettings();
+  const { settings, appTheme, canvasTheme, setAppPreference, setCanvasPreference, setUiSize } =
+    useSettings();
 
   return (
     <section className="dialog-section">
@@ -58,6 +66,17 @@ export function AppearanceSection() {
           value={settings.canvas}
           options={CANVAS_OPTIONS}
           onChange={setCanvasPreference}
+        />
+      </SettingRow>
+      <SettingRow
+        title="Interface size"
+        description="The size of text in the sidebar, library and menus."
+      >
+        <Segmented
+          label="Interface size"
+          value={settings.uiSize}
+          options={SIZE_OPTIONS}
+          onChange={setUiSize}
         />
       </SettingRow>
     </section>

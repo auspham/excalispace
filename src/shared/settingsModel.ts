@@ -1,68 +1,47 @@
-import type { DrawingSort } from "../domain/drawing";
-/** A resolved theme. Settings such as `system` and `match` are turned into one of these. */
-export type Theme = "light" | "dark";
-/** App theme choice. `system` follows the operating system. */
-export type AppPreference = "system" | "light" | "dark";
-/** Canvas theme choice. `match` follows the app theme. */
-export type CanvasPreference = "match" | "light" | "dark";
-/** How drawings are sorted. The same set of options as the domain's sort. */
-export type SortKey = DrawingSort;
+import { z } from "zod";
+import { drawingSortSchema } from "../domain/drawing";
+import { parseJson } from "./json";
 
-/** The user's settings: app theme, canvas theme and how drawings are sorted. */
-export interface AppSettings {
-  app: AppPreference;
-  canvas: CanvasPreference;
-  sort: SortKey;
-}
-
-/** Settings for a first visit: follow the system, canvas matches the app, newest first. */
-export const DEFAULT_SETTINGS: AppSettings = { app: "system", canvas: "match", sort: "created" };
-
-const isTheme = (value: unknown): value is Theme => value === "light" || value === "dark";
-
-const isAppPreference = (value: unknown): value is AppPreference =>
-  value === "system" || isTheme(value);
-
-const isSortKey = (value: unknown): value is SortKey =>
-  value === "created" || value === "modified" || value === "name";
-
-const isCanvasPreference = (value: unknown): value is CanvasPreference =>
-  value === "match" || isTheme(value);
-
-/** The stored text as an object, or null when it is not valid JSON or not an object. */
-const parseStoredObject = (raw: string): Record<string, unknown> | null => {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return typeof parsed === "object" && parsed !== null
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
-};
-
-/** `value` if it passes `isValid`, otherwise `fallback`. */
-const valueOr = <T>(
-  value: unknown,
-  isValid: (candidate: unknown) => candidate is T,
-  fallback: T,
-): T => (isValid(value) ? value : fallback);
+const themeSchema = z.enum(["light", "dark"]);
+const appPreferenceSchema = z.enum(["system", ...themeSchema.options]);
+const canvasPreferenceSchema = z.enum(["match", ...themeSchema.options]);
+const uiSizeSchema = z.enum(["small", "default", "large", "larger"]);
 
 /**
- * Reads stored settings, falling back field by field when a value is missing or invalid, and
- * carrying the older single light or dark choice over into the app theme.
+ * The stored settings. Each field falls back to its default on its own when missing or invalid, so
+ * one bad value never discards the others. The defaults are the first visit's settings: follow the
+ * system, canvas matches the app, normal size, newest first.
+ */
+const settingsSchema = z.object({
+  app: appPreferenceSchema.catch("system"),
+  canvas: canvasPreferenceSchema.catch("match"),
+  uiSize: uiSizeSchema.catch("default"),
+  sort: drawingSortSchema.catch("created"),
+});
+
+/** A resolved theme. Settings such as `system` and `match` are turned into one of these. */
+export type Theme = z.infer<typeof themeSchema>;
+/** App theme choice. `system` follows the operating system. */
+export type AppPreference = z.infer<typeof appPreferenceSchema>;
+/** Canvas theme choice. `match` follows the app theme. */
+export type CanvasPreference = z.infer<typeof canvasPreferenceSchema>;
+/** How large the interface text is. `default` is the original size. */
+export type UiSize = z.infer<typeof uiSizeSchema>;
+/** How drawings are sorted. The same set of options as the domain's sort. */
+export type SortKey = z.infer<typeof drawingSortSchema>;
+/** The user's settings: app theme, canvas theme, interface size and how drawings are sorted. */
+export type AppSettings = z.infer<typeof settingsSchema>;
+
+/** Settings for a first visit. */
+export const DEFAULT_SETTINGS: AppSettings = settingsSchema.parse({});
+
+/**
+ * Reads stored settings, falling back field by field, and carrying the older single light or dark
+ * choice over into the app theme when there are no stored settings.
  */
 export const parseSettings = (raw: string | null, legacyTheme: string | null): AppSettings => {
-  if (raw === null) {
-    return isTheme(legacyTheme) ? { ...DEFAULT_SETTINGS, app: legacyTheme } : DEFAULT_SETTINGS;
-  }
-  const stored = parseStoredObject(raw);
-  if (!stored) return DEFAULT_SETTINGS;
-  return {
-    app: valueOr(stored.app, isAppPreference, DEFAULT_SETTINGS.app),
-    canvas: valueOr(stored.canvas, isCanvasPreference, DEFAULT_SETTINGS.canvas),
-    sort: valueOr(stored.sort, isSortKey, DEFAULT_SETTINGS.sort),
-  };
+  const stored = raw === null ? { app: legacyTheme } : parseJson(raw);
+  return settingsSchema.safeParse(stored).data ?? DEFAULT_SETTINGS;
 };
 
 /** The theme actually in effect for the app, given the choice and the system setting. */
