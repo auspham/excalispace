@@ -1,5 +1,4 @@
 import type { FolderMeta } from "../../domain/folder";
-import { countDrawingsIn } from "../../domain/folderTree";
 import { Menu } from "../../shared/Menu";
 import { MoreButton } from "../../shared/MoreButton";
 import { useContextMenu } from "../../shared/useContextMenu";
@@ -10,12 +9,12 @@ import { CardTitle, FolderIconLink } from "./CardParts";
 import { folderSubtitle } from "./cardText";
 import { useLibrary } from "./LibraryContext";
 import { folderMenuEntries } from "./menuEntries";
+import { useFolderCounts } from "./useFolderCounts";
 
 /** The line under a folder's name, from how many drawings and folders it holds. */
 function useFolderSubtitle(folder: FolderMeta): string {
-  const { folders, drawings } = useLibrary();
-  const drawingCount = countDrawingsIn(folders, drawings ?? [], folder.id);
-  return folderSubtitle(drawingCount, folders.filter((item) => item.parentId === folder.id).length);
+  const counts = useFolderCounts(folder);
+  return folderSubtitle(counts.drawings, counts.subfolders);
 }
 
 /**

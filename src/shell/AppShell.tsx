@@ -1,7 +1,7 @@
 import { Outlet } from "react-router";
 import { DragProvider } from "./DragContext";
-import { SettingsDialog } from "./SettingsDialog";
-import { Sidebar } from "./Sidebar";
+import { SettingsDialog } from "./settings/SettingsDialog";
+import { Sidebar } from "./sidebar/Sidebar";
 import { useShell } from "./ShellContext";
 
 /**

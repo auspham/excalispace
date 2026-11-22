@@ -91,3 +91,19 @@ export const flattenFolders = (
   visit(null, 0);
   return result;
 };
+
+/**
+ * The drawings shown directly under `parentId` (null is the library root). A drawing whose folder
+ * no longer exists counts as being in the root, so it never vanishes from the tree.
+ */
+export const drawingsUnder = (
+  drawings: readonly DrawingMeta[],
+  folders: readonly FolderMeta[],
+  parentId: FolderId | null,
+): DrawingMeta[] => {
+  const folderIds = new Set(folders.map((folder) => folder.id));
+  const isAtRoot = (meta: DrawingMeta) => meta.folderId === null || !folderIds.has(meta.folderId);
+  return drawings.filter((meta) =>
+    parentId === null ? isAtRoot(meta) : meta.folderId === parentId,
+  );
+};
