@@ -38,6 +38,14 @@ export function resolveAccount(
 export const autoConnectTarget = (repos: readonly AccessibleRepo[]): AccessibleRepo | null =>
   repos.length === 1 && repos[0]?.isPrivate ? repos[0] : null;
 
+/**
+ * The account to show when GitHub cannot be reached, built from what was remembered: the username
+ * and the repo. Sync then keeps trying and shows as offline, instead of the account disappearing.
+ * Null when nothing useful is remembered.
+ */
+export const offlineAccount = (login: string | null, repo: RepoRef | null): AccountState | null =>
+  login && repo ? { status: "ready", login, repo } : null;
+
 /** Why a repo cannot be used, or null if it can. Drawings must stay private, and other people's code must stay untouched. */
 export function repoProblem(repo: AccessibleRepo, contents: RepoState | null): string | null {
   if (!repo.isPrivate)
