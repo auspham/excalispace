@@ -1,4 +1,6 @@
 import { FolderPlus, SquarePen } from "lucide-react";
+import { SyncingNote } from "../../features/account/SyncingNote";
+import { useFirstSyncPending } from "../../features/account/useFirstSyncPending";
 import { useLibrary } from "../../features/library/LibraryContext";
 import { IconButton } from "../../shared/IconButton";
 import { classNames } from "../../shared/classNames";
@@ -41,6 +43,7 @@ function LibraryHeader() {
 export function LibrarySection() {
   const { drawings, folders } = useLibrary();
   const rootDrop = useFolderDropTarget(null);
+  const syncing = useFirstSyncPending();
   const isEmpty = drawings !== null && drawings.length + folders.length === 0;
 
   return (
@@ -49,9 +52,10 @@ export function LibrarySection() {
       {...rootDrop.handlers}
     >
       <LibraryHeader />
+      {syncing && <SyncingNote className="sidebar-syncing" />}
       <div className="tree" role="tree">
         <TreeLevel parentId={null} depth={0} />
-        {isEmpty && (
+        {isEmpty && !syncing && (
           <p className="sidebar-empty">Nothing here yet. Create a drawing or a folder.</p>
         )}
       </div>

@@ -3,6 +3,7 @@ import {
   autoConnectTarget,
   cloudBadge,
   describeSync,
+  isFirstSyncPending,
   offlineAccount,
   repoProblem,
   resolveAccount,
@@ -100,5 +101,61 @@ describe("offlineAccount", () => {
   it("has nothing to show when the username or the repo was never remembered", () => {
     expect(offlineAccount(null, { owner: "me", name: "notes" })).toBeNull();
     expect(offlineAccount("me", null)).toBeNull();
+  });
+});
+
+describe("isFirstSyncPending", () => {
+  const ready = { status: "ready", login: "me", repo: { owner: "me", name: "notes" } } as const;
+
+  it("waits while a returning user's account is being checked, but not for someone who never signed in", () => {
+    expect(isFirstSyncPending({ status: "loading" }, INITIAL_SYNC_STATUS, true)).toBe(true);
+    expect(isFirstSyncPending({ status: "loading" }, INITIAL_SYNC_STATUS, false)).toBe(false);
+  });
+
+  it("waits through the first sync of a connected repo, from before it starts until it finishes", () => {
+    expect(isFirstSyncPending(ready, INITIAL_SYNC_STATUS, true)).toBe(true);
+    expect(isFirstSyncPending(ready, { ...INITIAL_SYNC_STATUS, state: "syncing" }, true)).toBe(
+      true,
+    );
+    expect(isFirstSyncPending(ready, { ...INITIAL_SYNC_STATUS, lastSyncedAt: 1 }, true)).toBe(
+      false,
+    );
+  });
+
+  it("stops waiting when the first sync failed or the device is offline, so the page is not stuck", () => {
+    expect(isFirstSyncPending(ready, { ...INITIAL_SYNC_STATUS, state: "offline" }, true)).toBe(
+      false,
+    );
+    expect(
+      isFirstSyncPending(ready, { ...INITIAL_SYNC_STATUS, state: "error", error: "x" }, true),
+    ).toBe(false);
+  });
+
+  it("does not wait while the user has a step to take, or is signed out", () => {
+    expect(isFirstSyncPending({ status: "signed-out" }, INITIAL_SYNC_STATUS, true)).toBe(false);
+    expect(
+      isFirstSyncPending({ status: "needs-install", login: "me" }, INITIAL_SYNC_STATUS, true),
+    ).toBe(false);
+    expect(isFirstSyncPending({ status: "error", message: "x" }, INITIAL_SYNC_STATUS, true)).toBe(
+      false,
+    );
+  });
+});
+
+describe("isFirstSyncPending while the only repo connects itself", () => {
+  it("keeps waiting, but shows the choice again if that repo was refused", () => {
+    const only = { owner: "me", name: "notes", isPrivate: true };
+    const choosing = { status: "choose-repo" as const, login: "me", repos: [only] };
+    expect(isFirstSyncPending(choosing, INITIAL_SYNC_STATUS, true)).toBe(true);
+    expect(isFirstSyncPending({ ...choosing, notice: "nope" }, INITIAL_SYNC_STATUS, true)).toBe(
+      false,
+    );
+    expect(
+      isFirstSyncPending(
+        { ...choosing, repos: [only, { ...only, name: "b" }] },
+        INITIAL_SYNC_STATUS,
+        true,
+      ),
+    ).toBe(false);
   });
 });

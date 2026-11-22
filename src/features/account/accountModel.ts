@@ -56,6 +56,25 @@ export function repoProblem(repo: AccessibleRepo, contents: RepoState | null): s
   return null;
 }
 
+/**
+ * Whether the library is still waiting for its first sync, so drawings from the cloud may simply
+ * not have arrived yet. That covers checking the account (only for a browser that has signed in
+ * before), connecting the only available repo, and the first round of syncing. A failed or offline sync is not waiting, and neither is
+ * a user who still has a step to take.
+ */
+export function isFirstSyncPending(
+  state: AccountState,
+  status: SyncStatus,
+  hasSignedIn: boolean,
+): boolean {
+  if (state.status === "loading") return hasSignedIn;
+  // The only repo is being connected on its own, which is part of the same wait.
+  if (state.status === "choose-repo")
+    return autoConnectTarget(state.repos) !== null && !state.notice;
+  if (state.status !== "ready") return false;
+  return status.lastSyncedAt === null && status.state !== "offline" && status.state !== "error";
+}
+
 /** The sentence under the sync switch: what is happening, in plain words. */
 export function describeSync(status: SyncStatus): string {
   if (status.state === "syncing") return "Syncing...";
