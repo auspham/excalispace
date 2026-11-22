@@ -4,7 +4,9 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 
-const THEME_COLOR = "#6965db";
+// The dark theme's page colour, so an installed app opens with a dark title bar and splash screen.
+// Once running, the page sets the bar to match the theme in use.
+const THEME_COLOR = "#0e0e11";
 
 export default defineConfig({
   plugins: [
@@ -24,13 +26,13 @@ export default defineConfig({
       registerType: "prompt",
       injectRegister: false,
       manifest: {
-        name: "Excalidraw",
-        short_name: "Excalidraw",
+        name: "Excalispace",
+        short_name: "Excalispace",
         description: "Your Excalidraw drawings, in folders, available offline.",
         start_url: "/",
         scope: "/",
         display: "standalone",
-        background_color: "#fbfaf8",
+        background_color: THEME_COLOR,
         theme_color: THEME_COLOR,
         icons: [
           { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

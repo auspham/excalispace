@@ -1,6 +1,6 @@
 # Excalispace
 
-A personal Excalidraw library at `excalidraw.auspham.dev`: nested folders, favorites, version history, export and presentation. Drawings are stored in the browser. Signing in with GitHub syncs them to a private repo you own.
+Excalispace is a personal Excalidraw library at `excalidraw.auspham.dev`: nested folders, favorites, version history, export and presentation. Drawings are stored in the browser. Signing in with GitHub syncs them to a private repo you own.
 
 ## Commands
 
