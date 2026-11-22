@@ -1,6 +1,6 @@
 import { exportToBlob, getNonDeletedElements } from "@excalidraw/excalidraw";
 import { THUMBNAIL_PX } from "../../shared/constants";
-import type { SceneSnapshot } from "./SaveController";
+import type { SceneSnapshot } from "./sceneSnapshot";
 
 /**
  * Renders a small WebP preview on a white background. Returns undefined for an empty drawing, which

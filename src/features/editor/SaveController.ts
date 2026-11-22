@@ -6,17 +6,14 @@ import {
   STROKE_RELEASE_SAVE_MS,
   THUMBNAIL_INTERVAL_MS,
 } from "../../shared/constants";
+import { RestartableTimer } from "../../shared/RestartableTimer";
 import type { DrawingRepository } from "../../storage/DrawingRepository";
 import { sceneFingerprint, sceneSignal } from "../../storage/scene";
+import { SaveStatusStore } from "./SaveStatusStore";
+import { type SceneSnapshot } from "./sceneSnapshot";
+import { type ThumbnailGenerator, ThumbnailMaker } from "./ThumbnailMaker";
 
-/**
- * The latest scene Excalidraw reported: its elements, full app state and in-memory image files.
- */
-export interface SceneSnapshot {
-  elements: readonly ExcalidrawElement[];
-  appState: AppState;
-  files: BinaryFiles;
-}
+export type { SceneSnapshot } from "./sceneSnapshot";
 
 /**
  * `baseline` is the content the editor was opened with. It defines what 'no changes' means, so
@@ -27,14 +24,15 @@ export interface SaveControllerOptions {
   repo: DrawingRepository;
   id: DrawingId;
   baseline: DrawingContent;
-  generateThumbnail?: (snapshot: SceneSnapshot) => Promise<Blob | undefined>;
+  generateThumbnail?: ThumbnailGenerator;
   debounceMs?: number;
   releaseDelayMs?: number;
   thumbnailIntervalMs?: number;
   now?: () => number;
 }
 
-type Listener = () => void;
+const fingerprintOf = (snapshot: SceneSnapshot): string =>
+  sceneFingerprint(snapshot.elements, snapshot.appState, snapshot.files);
 
 /**
  * Decides when and how a drawing is written to storage. It is plain TypeScript, with no React,
@@ -43,54 +41,44 @@ type Listener = () => void;
  * save indicator.
  */
 export class SaveController {
-  private status: SaveStatus = SaveStatus.Saved;
-  private readonly listeners = new Set<Listener>();
+  private readonly status = new SaveStatusStore();
+  private readonly quietTimer = new RestartableTimer();
+  private readonly releaseTimer = new RestartableTimer();
+  private readonly thumbnails: ThumbnailMaker;
   private latest: SceneSnapshot | null = null;
   private lastSignal: string;
   /** Fingerprint of what was last written, or of what the drawing was opened with. */
   private savedFingerprint: string;
-  private timer: ReturnType<typeof setTimeout> | null = null;
-  private releaseTimer: ReturnType<typeof setTimeout> | null = null;
-  /**
-   * Writes run one after another through this chain, so two never overlap. A queued write that
-   * finds
-   * nothing new simply does nothing.
-   */
+  /** Writes run one after another through this chain, so two never overlap. A queued write that finds nothing new does nothing. */
   private chain: Promise<void> = Promise.resolve();
-  private lastThumbnailAt = 0;
 
   private readonly repo: DrawingRepository;
   private readonly id: DrawingId;
-  private readonly generateThumbnail?: SaveControllerOptions["generateThumbnail"];
   private readonly debounceMs: number;
   private readonly releaseDelayMs: number;
-  private readonly thumbnailIntervalMs: number;
-  private readonly now: () => number;
 
   constructor(options: SaveControllerOptions) {
     this.repo = options.repo;
     this.id = options.id;
-    this.generateThumbnail = options.generateThumbnail;
     this.debounceMs = options.debounceMs ?? AUTOSAVE_DEBOUNCE_MS;
     this.releaseDelayMs = options.releaseDelayMs ?? STROKE_RELEASE_SAVE_MS;
-    this.thumbnailIntervalMs = options.thumbnailIntervalMs ?? THUMBNAIL_INTERVAL_MS;
-    this.now = options.now ?? Date.now;
-
+    this.thumbnails = new ThumbnailMaker(
+      options.generateThumbnail,
+      options.thumbnailIntervalMs ?? THUMBNAIL_INTERVAL_MS,
+      options.now ?? Date.now,
+    );
     const { elements, appState, files } = options.baseline;
     this.savedFingerprint = sceneFingerprint(elements, appState, files);
     this.lastSignal = sceneSignal(elements, appState, files);
   }
 
-  getStatus = (): SaveStatus => this.status;
+  getStatus = (): SaveStatus => this.status.get();
 
-  subscribe = (listener: Listener): (() => void) => {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  };
+  subscribe = this.status.subscribe;
 
   /** True while edits are unsaved or a write is running. Used to warn before the tab closes. */
   isPending(): boolean {
-    return this.status === SaveStatus.Dirty || this.status === SaveStatus.Saving;
+    return this.status.isPending();
   }
 
   /**
@@ -103,18 +91,8 @@ export class SaveController {
     files: BinaryFiles,
   ): void => {
     this.latest = { elements, appState, files };
-
-    const signal = sceneSignal(elements, appState, files);
-    if (signal !== this.lastSignal) {
-      this.lastSignal = signal;
-      if (this.status === SaveStatus.Saved) this.setStatus(SaveStatus.Dirty);
-    }
-
-    this.clearTimer();
-    this.timer = setTimeout(() => {
-      this.timer = null;
-      void this.enqueueSave(false);
-    }, this.debounceMs);
+    this.markDirtyIfChanged(sceneSignal(elements, appState, files));
+    this.quietTimer.start(this.debounceMs, () => void this.enqueueSave(false));
   };
 
   /**
@@ -124,11 +102,7 @@ export class SaveController {
    */
   onPointerUp = (): void => {
     if (!this.latest) return;
-    this.clearReleaseTimer();
-    this.releaseTimer = setTimeout(() => {
-      this.releaseTimer = null;
-      void this.enqueueSave(false);
-    }, this.releaseDelayMs);
+    this.releaseTimer.start(this.releaseDelayMs, () => void this.enqueueSave(false));
   };
 
   /**
@@ -136,36 +110,31 @@ export class SaveController {
    * Always produces a fresh thumbnail.
    */
   flush = async (): Promise<void> => {
-    this.clearTimer();
-    this.clearReleaseTimer();
+    this.quietTimer.clear();
+    this.releaseTimer.clear();
     await this.enqueueSave(true);
   };
 
   /**
-   * Generates and stores a preview for a drawing that has none yet. It saves no content and does
-   * not
+   * Generates and stores a preview for a drawing that has none yet. It saves no content and does not
    * change the edited time.
    */
-  refreshThumbnail = (): Promise<void> => {
-    this.chain = this.chain.then(async () => {
-      const snapshot = this.latest;
-      if (!snapshot) return;
-      const thumbnail = await this.maybeThumbnail(snapshot, true);
-      if (!thumbnail) return;
-      try {
-        await this.repo.setThumbnail(this.id, thumbnail);
-        this.lastThumbnailAt = this.now();
-      } catch {
-        return;
-      }
-    });
-    return this.chain;
-  };
+  refreshThumbnail = (): Promise<void> => this.enqueue(() => this.storeThumbnailOnly());
 
-  /** Adds a save to the chain so writes run one at a time. */
-  private enqueueSave(forceThumbnail: boolean): Promise<void> {
-    this.chain = this.chain.then(() => this.save(forceThumbnail));
+  private enqueue(task: () => Promise<void>): Promise<void> {
+    this.chain = this.chain.then(task);
     return this.chain;
+  }
+
+  private enqueueSave(forceThumbnail: boolean): Promise<void> {
+    return this.enqueue(() => this.save(forceThumbnail));
+  }
+
+  /** The unsaved indicator can come on as soon as something may have changed. */
+  private markDirtyIfChanged(signal: string): void {
+    if (signal === this.lastSignal) return;
+    this.lastSignal = signal;
+    if (this.status.get() === SaveStatus.Saved) this.status.set(SaveStatus.Dirty);
   }
 
   /**
@@ -175,69 +144,45 @@ export class SaveController {
   private async save(forceThumbnail: boolean): Promise<void> {
     const snapshot = this.latest;
     if (!snapshot) return;
+    const fingerprint = fingerprintOf(snapshot);
+    if (fingerprint === this.savedFingerprint) return this.settleIfDirty();
 
-    const fingerprint = sceneFingerprint(snapshot.elements, snapshot.appState, snapshot.files);
-    if (fingerprint === this.savedFingerprint) {
-      if (this.status === SaveStatus.Dirty) this.setStatus(SaveStatus.Saved);
-      return;
-    }
-
-    this.setStatus(SaveStatus.Saving);
+    this.status.set(SaveStatus.Saving);
     try {
-      const thumbnail = await this.maybeThumbnail(snapshot, forceThumbnail);
-      await this.repo.saveContent(
-        this.id,
-        { elements: snapshot.elements, appState: snapshot.appState, files: snapshot.files },
-        thumbnail,
-      );
-      this.savedFingerprint = fingerprint;
-      if (thumbnail) this.lastThumbnailAt = this.now();
-      this.setStatus(this.hasUnsavedChanges() ? SaveStatus.Dirty : SaveStatus.Saved);
+      await this.write(snapshot, fingerprint, forceThumbnail);
+      this.status.set(this.hasUnsavedChanges() ? SaveStatus.Dirty : SaveStatus.Saved);
     } catch {
-      this.setStatus(SaveStatus.Error);
+      this.status.set(SaveStatus.Error);
     }
   }
 
-  /**
-   * Generates a preview when forced or when enough time has passed. Exporting is expensive, so
-   * autosaves throttle it. A failure is swallowed: a missing preview must never block a save.
-   */
-  private async maybeThumbnail(snapshot: SceneSnapshot, force: boolean): Promise<Blob | undefined> {
-    if (!this.generateThumbnail) return undefined;
-    if (!force && this.now() - this.lastThumbnailAt < this.thumbnailIntervalMs) return undefined;
+  private async write(snapshot: SceneSnapshot, fingerprint: string, forceThumbnail: boolean) {
+    const thumbnail = await this.thumbnails.maybeMake(snapshot, forceThumbnail);
+    const { elements, appState, files } = snapshot;
+    await this.repo.saveContent(this.id, { elements, appState, files }, thumbnail);
+    this.savedFingerprint = fingerprint;
+    if (thumbnail) this.thumbnails.recordMade();
+  }
+
+  private async storeThumbnailOnly(): Promise<void> {
+    const snapshot = this.latest;
+    const thumbnail = snapshot && (await this.thumbnails.maybeMake(snapshot, true));
+    if (!thumbnail) return;
     try {
-      return await this.generateThumbnail(snapshot);
+      await this.repo.setThumbnail(this.id, thumbnail);
+      this.thumbnails.recordMade();
     } catch {
-      return undefined;
+      return;
     }
+  }
+
+  /** A change event that turned out not to change anything leaves nothing unsaved. */
+  private settleIfDirty(): void {
+    if (this.status.get() === SaveStatus.Dirty) this.status.set(SaveStatus.Saved);
   }
 
   /** Whether the latest scene differs from what was last saved, compared by content. */
   private hasUnsavedChanges(): boolean {
-    const latest = this.latest;
-    if (!latest) return false;
-    return (
-      sceneFingerprint(latest.elements, latest.appState, latest.files) !== this.savedFingerprint
-    );
-  }
-
-  private clearReleaseTimer(): void {
-    if (this.releaseTimer !== null) {
-      clearTimeout(this.releaseTimer);
-      this.releaseTimer = null;
-    }
-  }
-
-  private clearTimer(): void {
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-  }
-
-  private setStatus(status: SaveStatus): void {
-    if (this.status === status) return;
-    this.status = status;
-    for (const listener of this.listeners) listener();
+    return this.latest !== null && fingerprintOf(this.latest) !== this.savedFingerprint;
   }
 }
