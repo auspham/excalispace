@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { applyThemeColor } from "./themeColor";
 import { LEGACY_THEME_STORAGE_KEY, SETTINGS_STORAGE_KEY } from "./constants";
 import {
   type AppPreference,
@@ -83,6 +84,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = appTheme;
+    applyThemeColor(appTheme);
   }, [appTheme]);
 
   useEffect(() => {
