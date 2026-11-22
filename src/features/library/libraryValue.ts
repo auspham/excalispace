@@ -3,7 +3,7 @@ import type { FolderMeta } from "../../domain/folder";
 import { descendantIds } from "../../domain/folderTree";
 import type { LibraryRepository } from "../../storage/LibraryRepository";
 import { type Navigate, confirmThen, createLibraryActions, guarded } from "./libraryActions";
-import { importFile } from "./libraryTransfer";
+import { importFiles } from "./libraryTransfer";
 import { type OpenItem, folderDeletionMessage, isOpenInside } from "./folderDeletion";
 import type { LibraryData } from "./useLibraryData";
 import type { LibraryValue } from "./LibraryContext";
@@ -50,7 +50,7 @@ export function buildLibraryValue(
     trashed: view.trashed,
     folders: view.folders,
     ...createLibraryActions(repository, navigate),
-    importFile: (file, folderId = null) => importFile(repository, navigate, file, folderId),
+    importFiles: (files, folderId = null) => importFiles(repository, navigate, files, folderId),
     trashDrawing: trashDrawing(repository, navigate, view),
     emptyTrash: emptyTrash(repository, view.trashed),
     deleteFolder: deleteFolder(repository, navigate, view),

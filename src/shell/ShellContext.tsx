@@ -1,4 +1,6 @@
 import { type ReactNode, createContext, useCallback, useContext, useMemo, useState } from "react";
+import type { FolderId } from "../domain/folder";
+import { type ImportTargetState, useImportTarget } from "./useImportTarget";
 
 /** Screens narrower than this show the sidebar as an overlay instead of a column. */
 const NARROW_QUERY = "(max-width: 760px)";
@@ -10,6 +12,10 @@ interface ShellValue {
   settingsOpen: boolean;
   openSettings: () => void;
   closeSettings: () => void;
+  /** Where the import dialog will put drawings, or null while it is closed. */
+  importTarget: ImportTargetState;
+  openImport: (folderId?: FolderId | null) => void;
+  closeImport: () => void;
 }
 
 const ShellContext = createContext<ShellValue | null>(null);
@@ -25,6 +31,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const openSettings = useCallback(() => setSettingsOpen(true), []);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
+  const { importTarget, openImport, closeImport } = useImportTarget();
+
   const toggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
   const closeSidebarIfNarrow = useCallback(() => {
     if (window.matchMedia(NARROW_QUERY).matches) setSidebarOpen(false);
@@ -38,8 +46,21 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       settingsOpen,
       openSettings,
       closeSettings,
+      importTarget,
+      openImport,
+      closeImport,
     }),
-    [sidebarOpen, toggleSidebar, closeSidebarIfNarrow, settingsOpen, openSettings, closeSettings],
+    [
+      sidebarOpen,
+      toggleSidebar,
+      closeSidebarIfNarrow,
+      settingsOpen,
+      openSettings,
+      closeSettings,
+      importTarget,
+      openImport,
+      closeImport,
+    ],
   );
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>;
 }
