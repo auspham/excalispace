@@ -1,6 +1,8 @@
 import { Clock, Star } from "lucide-react";
 import { favoritesOf } from "../../domain/drawing";
 import { childFolders } from "../../domain/folderTree";
+import { SyncingPanel } from "../account/SyncingPanel";
+import { useFirstSyncPending } from "../account/useFirstSyncPending";
 import { useLibrary } from "../library/LibraryContext";
 import { DrawingsSection, FoldersSection } from "../library/Sections";
 import { recentDrawings } from "./homeSearch";
@@ -12,9 +14,11 @@ const RECENT_LIMIT = 8;
 export function HomeOverview() {
   const { drawings, folders } = useLibrary();
   const all = drawings ?? [];
+  const syncing = useFirstSyncPending();
 
   return (
     <>
+      {syncing && <SyncingPanel />}
       <DrawingsSection
         title="Favorites"
         icon={<Star size={14} strokeWidth={1.75} />}
