@@ -11,7 +11,7 @@ import { useLibrary } from "../library/LibraryContext";
 import { useRepository } from "../../storage/RepositoryContext";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { EditorMainMenu } from "./EditorMainMenu";
-import { ExportMenu } from "./ExportMenu";
+import { ExportMenu } from "../export/ExportMenu";
 import { HistoryPanel } from "../history/HistoryPanel";
 import { LaserOverlay } from "../presentation/LaserOverlay";
 import { PresentationControls } from "../presentation/PresentationControls";

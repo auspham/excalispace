@@ -1,6 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { pngsToPdf } from "../src/features/editor/pdf";
+import { pngsToPdf } from "../src/features/export/pdf";
 
 const ONE_BY_ONE_PNG = Uint8Array.from(
   atob(
