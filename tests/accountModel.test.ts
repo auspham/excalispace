@@ -3,6 +3,7 @@ import {
   autoConnectTarget,
   cloudBadge,
   describeSync,
+  offlineAccount,
   repoProblem,
   resolveAccount,
 } from "../src/features/account/accountModel";
@@ -84,5 +85,20 @@ describe("autoConnectTarget", () => {
     expect(autoConnectTarget([priv, { ...priv, name: "more" }])).toBeNull();
     expect(autoConnectTarget([pub])).toBeNull();
     expect(autoConnectTarget([])).toBeNull();
+  });
+});
+
+describe("offlineAccount", () => {
+  it("shows the remembered account as connected, so sync keeps trying and shows as offline", () => {
+    expect(offlineAccount("me", { owner: "me", name: "notes" })).toEqual({
+      status: "ready",
+      login: "me",
+      repo: { owner: "me", name: "notes" },
+    });
+  });
+
+  it("has nothing to show when the username or the repo was never remembered", () => {
+    expect(offlineAccount(null, { owner: "me", name: "notes" })).toBeNull();
+    expect(offlineAccount("me", null)).toBeNull();
   });
 });

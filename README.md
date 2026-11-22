@@ -12,9 +12,44 @@ pnpm build
 pnpm deploy    # build and deploy to Cloudflare
 ```
 
+## Offline and installing
+
+The built app is a PWA. After the first visit a service worker stores everything it needs, including Excalidraw's fonts and every lazy part such as PDF export, so the app opens and works with no network. Drawings are already stored in the browser, and GitHub sync catches up when the network returns. On supported browsers the app can be installed from the address bar.
+
+- A new version is not swapped in under an open drawing. A note offers "Reload" when one is ready, and a page left open looks for updates hourly.
+- The browser is asked to keep the site's data when the device runs low on space, since drawings live there.
+- The service worker only exists in built versions. `pnpm dev` has none, so stale caches never get in the way. To try offline mode run `pnpm build && pnpm preview`, then switch the browser to offline in DevTools.
+- The sign-in routes under `/api/` are never answered from the cache.
+- The icons in `public/icons` are rendered from `public/favicon.svg` and `branding/logo.svg`.
+
+## Hosting on Netlify
+
+The site and the API run on one address, `https://excalidraw.auspham.dev`. `netlify.toml` builds with `pnpm run build`, publishes `dist/client`, and sends every other path to `index.html` so the app can route it. The sign-in routes are a Netlify function, `netlify/functions/api.ts`, which answers everything under `/api/` with the same code as the Cloudflare Worker in `worker/`.
+
+Set these environment variables in the site's settings (Site configuration, then Environment variables), for the Functions scope. Mark `GITHUB_CLIENT_SECRET` and `SESSION_SECRET` as secret values. The other two are public, and `netlify.toml` exempts them from Netlify's secrets scan, which would otherwise fail the build because a short name like the slug also appears in the code:
+
+| Variable               | Value                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `GITHUB_APP_SLUG`      | The last part of `github.com/apps/<slug>`.                                                                               |
+| `GITHUB_CLIENT_ID`     | The GitHub App's Client ID.                                                                                              |
+| `GITHUB_CLIENT_SECRET` | A client secret generated on the GitHub App's page.                                                                      |
+| `SESSION_SECRET`       | Any long random string, for example from `openssl rand -base64 32`. Without it every API route answers `not_configured`. |
+
+The GitHub App's callback URL must be `https://excalidraw.auspham.dev/api/auth/callback`. Add `http://localhost:8888/api/auth/callback` as a second callback URL to sign in while running locally with Netlify.
+
+To run the whole thing locally, with the site and the function on one address:
+
+```sh
+pnpm dlx netlify-cli dev
+```
+
+It starts Vite for the site and serves the function at `http://localhost:8888/api/*`. It reads the variables from your Netlify site or from a `.env` file in the project root, so put the four values there. `pnpm dev` alone still works through the Cloudflare Worker and `.dev.vars`.
+
+The Cloudflare setup (`wrangler.jsonc`, `pnpm deploy`) is kept as a fallback and still works.
+
 ## GitHub sign-in setup
 
-Sign-in runs through a small Cloudflare Worker (`worker/`), because a GitHub App's client secret cannot live in the browser. Only sign-in and token refresh pass through it. Your drawings go from the browser straight to GitHub.
+Sign-in runs through a small server part, the Cloudflare Worker in `worker/` or the Netlify function that wraps it, because a GitHub App's client secret cannot live in the browser. Only sign-in and token refresh pass through it. Your drawings go from the browser straight to GitHub.
 
 1. Create a GitHub App at <https://github.com/settings/apps/new>:
    - Callback URLs: `https://excalidraw.auspham.dev/api/auth/callback` and `http://localhost:5173/api/auth/callback`.

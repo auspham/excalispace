@@ -10,6 +10,8 @@ import { LibraryProvider } from "./features/library/LibraryContext";
 import { ShellProvider } from "./shell/ShellContext";
 import { SettingsProvider } from "./shared/settings";
 import { AccountProvider } from "./features/account/AccountContext";
+import { registerWorkerInProduction } from "./pwa/registerWorker";
+import { requestPersistentStorage } from "./pwa/persistentStorage";
 import { ChangeNotifyingRepository } from "./storage/ChangeNotifyingRepository";
 import { LocalDrawingRepository } from "./storage/local/LocalDrawingRepository";
 import { SyncStateStore } from "./storage/local/SyncStateStore";
@@ -55,3 +57,6 @@ createRoot(document.getElementById("root") as HTMLElement).render(
     </SettingsProvider>
   </StrictMode>,
 );
+
+registerWorkerInProduction();
+void requestPersistentStorage();

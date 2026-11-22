@@ -14,7 +14,7 @@ const startingState = (): AccountState => {
 
 /**
  * Loads the account, and again whenever the tab comes back into view, which is how the app notices
- * the user has installed it on a repo in another tab. A failed sign-in is shown first instead of
+ * the user has installed it on a repo in another tab, and when the network returns. A failed sign-in is shown first instead of
  * being loaded over. `refresh` loads on request, and `set` lets the caller replace the state
  * directly, for example after signing out.
  */
@@ -31,9 +31,11 @@ export function useAccountLoader(tokens: TokenSource, client: GitHubClient) {
     const onVisible = () => document.visibilityState === "visible" && load();
     if (!showingFailure.current) load();
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", load);
     return () => {
       cancelled = true;
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", load);
     };
   }, [tokens, client]);
 

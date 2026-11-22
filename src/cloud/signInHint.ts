@@ -30,9 +30,29 @@ export const markSignedIn = (): void => {
   }
 };
 
+const LOGIN_KEY = "excalispace:login";
+
+/** The username last seen, so the account can still be shown when the network is down. */
+export const readLoginHint = (): string | null => {
+  try {
+    return localStorage.getItem(LOGIN_KEY);
+  } catch {
+    return null;
+  }
+};
+
+export const writeLoginHint = (login: string): void => {
+  try {
+    localStorage.setItem(LOGIN_KEY, login);
+  } catch {
+    return;
+  }
+};
+
 export const clearSignedIn = (): void => {
   try {
     localStorage.removeItem(KEY);
+    localStorage.removeItem(LOGIN_KEY);
   } catch {
     return;
   }
