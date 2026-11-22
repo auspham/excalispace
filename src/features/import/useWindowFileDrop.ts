@@ -28,7 +28,9 @@ export function useWindowFileDrop(enabled: boolean, onDrop: (files: File[]) => v
       if (event.relatedTarget === null) setDragging(false);
     };
     const drop = (event: DragEvent) => {
-      if (!isFileDrag(event.dataTransfer?.types)) return;
+      // A drop that something on the page already took, such as the import dialog's drop zone, must
+      // not be imported a second time.
+      if (event.defaultPrevented || !isFileDrag(event.dataTransfer?.types)) return;
       event.preventDefault();
       setDragging(false);
       onDropRef.current(droppedFiles(event.dataTransfer));

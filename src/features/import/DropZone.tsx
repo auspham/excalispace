@@ -36,6 +36,7 @@ export function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
 
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
+    event.stopPropagation();
     setOver(false);
     onFiles(droppedFiles(event.dataTransfer));
   };

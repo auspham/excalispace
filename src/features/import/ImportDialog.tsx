@@ -1,9 +1,11 @@
 import { X } from "lucide-react";
+import type { DragEvent } from "react";
 import { IconButton } from "../../shared/IconButton";
 import { useModalDialog } from "../../shared/useModalDialog";
 import { useShell } from "../../shell/ShellContext";
 import { useLibrary } from "../library/LibraryContext";
 import { DropZone } from "./DropZone";
+import { droppedFiles, isFileDrag } from "./fileDrag";
 import { TextImport } from "./TextImport";
 
 /**
@@ -21,6 +23,16 @@ export function ImportDialog() {
     void importFiles(files, folderId);
   };
 
+  // A file dropped on the dialog but not on the drop zone, for example on the text box, would be
+  // opened by the browser in place of the app. Import it like any other.
+  const onDragOver = (event: DragEvent) =>
+    isFileDrag(event.dataTransfer.types) && event.preventDefault();
+  const onDrop = (event: DragEvent) => {
+    if (!isFileDrag(event.dataTransfer.types)) return;
+    event.preventDefault();
+    onFiles(droppedFiles(event.dataTransfer));
+  };
+
   return (
     <dialog
       ref={ref}
@@ -30,7 +42,7 @@ export function ImportDialog() {
       onClick={(event) => event.target === ref.current && closeImport()}
     >
       {importTarget && (
-        <div className="dialog-panel">
+        <div className="dialog-panel" onDragOver={onDragOver} onDrop={onDrop}>
           <header className="dialog-header">
             <h2 id="import-title">Import</h2>
             <IconButton label="Close import" onClick={closeImport}>
