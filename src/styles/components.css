@@ -644,3 +644,8 @@
 .account-actions {
   margin-bottom: 18px;
 }
+
+.avatar {
+  display: block;
+  border-radius: 50%;
+}

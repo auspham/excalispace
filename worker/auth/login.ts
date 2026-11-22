@@ -12,6 +12,8 @@ export const callbackUrl = (request: Request): string =>
 
 /** Starts signing in: remembers a secret for this attempt, then sends the user to GitHub. */
 export async function handleLogin({ request, env }: Context): Promise<Response> {
+  // Without the secrets GitHub would be sent `client_id=undefined` and show a 404.
+  if (!env.GITHUB_CLIENT_ID) return redirect("/?auth-error=not_configured");
   const state = randomToken();
   const verifier = randomToken();
   const url = new URL(AUTHORIZE_URL);

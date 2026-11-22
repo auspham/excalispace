@@ -30,6 +30,15 @@ describe("starting sign in", () => {
   });
 });
 
+describe("starting sign in without configuration", () => {
+  it("returns to the app with a reason instead of sending the user to a broken GitHub page", async () => {
+    const request = new Request(`${ORIGIN}/api/auth/login`);
+    const ctx = { ...contextFor(request), env: { ...env, GITHUB_CLIENT_ID: "" } };
+    const response = await handleLogin(ctx);
+    expect(response.headers.get("Location")).toBe("/?auth-error=not_configured");
+  });
+});
+
 describe("finishing sign in", () => {
   const finish = async (query: (state: string) => string, github = () => githubTokens()) => {
     const { location, cookie } = await startSignIn();

@@ -1,17 +1,27 @@
-import { Cloud, CloudOff } from "lucide-react";
+import { User } from "lucide-react";
 import { IconButton } from "../../shared/IconButton";
 import { useShell } from "../../shell/ShellContext";
 import { useAccount } from "./AccountContext";
 
-/** The footer button that opens the sync settings. It shows a crossed cloud when sync cannot reach GitHub. */
+/** The signed in user's GitHub avatar, or a plain user icon when signed out. Opens the sync settings. */
 export function AccountButton() {
-  const { syncStatus } = useAccount();
+  const { state } = useAccount();
   const { openSettings } = useShell();
-  const Icon = syncStatus.state === "offline" || syncStatus.state === "error" ? CloudOff : Cloud;
+  const login = "login" in state ? state.login : null;
 
   return (
-    <IconButton label="GitHub sync" onClick={openSettings}>
-      <Icon size={16} strokeWidth={1.75} />
+    <IconButton label={login ? `GitHub: ${login}` : "Sign in with GitHub"} onClick={openSettings}>
+      {login ? (
+        <img
+          className="avatar"
+          src={`https://github.com/${login}.png?size=48`}
+          alt=""
+          width={20}
+          height={20}
+        />
+      ) : (
+        <User size={16} strokeWidth={1.75} />
+      )}
     </IconButton>
   );
 }

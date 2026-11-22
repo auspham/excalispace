@@ -20,10 +20,10 @@ export function SidebarFooter() {
       <IconButton label="Settings" onClick={openSettings}>
         <Settings size={16} strokeWidth={1.75} />
       </IconButton>
-      <AccountButton />
       <IconButton label="Import .excalidraw file" onClick={importer.open}>
         <Upload size={16} strokeWidth={1.75} />
       </IconButton>
+      <AccountButton />
       {importer.input}
     </div>
   );
