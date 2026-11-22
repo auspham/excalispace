@@ -12,6 +12,16 @@ pnpm build
 pnpm deploy    # build and deploy to Cloudflare
 ```
 
+## Offline and installing
+
+The built app is a PWA. After the first visit a service worker stores everything it needs, including Excalidraw's fonts and every lazy part such as PDF export, so the app opens and works with no network. Drawings are already stored in the browser, and GitHub sync catches up when the network returns. On supported browsers the app can be installed from the address bar.
+
+- A new version is not swapped in under an open drawing. A note offers "Reload" when one is ready, and a page left open looks for updates hourly.
+- The browser is asked to keep the site's data when the device runs low on space, since drawings live there.
+- The service worker only exists in built versions. `pnpm dev` has none, so stale caches never get in the way. To try offline mode run `pnpm build && pnpm preview`, then switch the browser to offline in DevTools.
+- The sign-in routes under `/api/` are never answered from the cache.
+- The icons in `public/icons` are rendered from `public/favicon.svg` and `branding/logo.svg`.
+
 ## GitHub sign-in setup
 
 Sign-in runs through a small Cloudflare Worker (`worker/`), because a GitHub App's client secret cannot live in the browser. Only sign-in and token refresh pass through it. Your drawings go from the browser straight to GitHub.

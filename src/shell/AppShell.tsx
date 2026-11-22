@@ -1,4 +1,5 @@
 import { Outlet } from "react-router";
+import { UpdateNotice } from "../features/pwa/UpdateNotice";
 import { useOpenSettingsAfterSignIn } from "../features/account/useOpenSettingsAfterSignIn";
 import { DragProvider } from "./DragContext";
 import { SettingsDialog } from "./settings/SettingsDialog";
@@ -27,6 +28,7 @@ export function AppShell() {
           <Outlet />
         </main>
         <SettingsDialog />
+        <UpdateNotice />
       </div>
     </DragProvider>
   );
