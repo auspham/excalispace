@@ -62,3 +62,10 @@ export const sortDrawings = (drawings: readonly DrawingMeta[], sort: DrawingSort
 /** Whether a drawing is in Recently deleted. Tolerates older records without the field. */
 export const isTrashed = (meta: DrawingMeta): boolean =>
   meta.deletedAt !== null && meta.deletedAt !== undefined;
+
+/** The favorited drawings, A to Z. */
+export const favoritesOf = (drawings: readonly DrawingMeta[]): DrawingMeta[] =>
+  sortDrawings(
+    drawings.filter((meta) => meta.favorite),
+    "name",
+  );
