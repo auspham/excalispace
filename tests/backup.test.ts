@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  BACKUP_FORMAT,
-  BACKUP_VERSION,
-  buildBackup,
-  parseBackup,
-  restoreBackup,
-} from "../src/features/backup/backup";
+import { buildBackup, restoreBackup } from "../src/features/backup/backup";
+import { BACKUP_FORMAT, BACKUP_VERSION, parseBackup } from "../src/features/backup/backupFormat";
 import { LocalDrawingRepository } from "../src/storage/local/LocalDrawingRepository";
 import { type ManagerDatabase, openManagerDb } from "../src/storage/local/db";
 import { appState, filesOf, image, rect } from "./helpers";

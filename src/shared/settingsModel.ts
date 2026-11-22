@@ -29,28 +29,40 @@ const isSortKey = (value: unknown): value is SortKey =>
 const isCanvasPreference = (value: unknown): value is CanvasPreference =>
   value === "match" || isTheme(value);
 
+/** The stored text as an object, or null when it is not valid JSON or not an object. */
+const parseStoredObject = (raw: string): Record<string, unknown> | null => {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return typeof parsed === "object" && parsed !== null
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+/** `value` if it passes `isValid`, otherwise `fallback`. */
+const valueOr = <T>(
+  value: unknown,
+  isValid: (candidate: unknown) => candidate is T,
+  fallback: T,
+): T => (isValid(value) ? value : fallback);
+
 /**
  * Reads stored settings, falling back field by field when a value is missing or invalid, and
  * carrying the older single light or dark choice over into the app theme.
  */
 export const parseSettings = (raw: string | null, legacyTheme: string | null): AppSettings => {
-  if (raw !== null) {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed === "object" && parsed !== null) {
-        const { app, canvas, sort } = parsed as Record<string, unknown>;
-        return {
-          app: isAppPreference(app) ? app : DEFAULT_SETTINGS.app,
-          canvas: isCanvasPreference(canvas) ? canvas : DEFAULT_SETTINGS.canvas,
-          sort: isSortKey(sort) ? sort : DEFAULT_SETTINGS.sort,
-        };
-      }
-    } catch {
-      return DEFAULT_SETTINGS;
-    }
-    return DEFAULT_SETTINGS;
+  if (raw === null) {
+    return isTheme(legacyTheme) ? { ...DEFAULT_SETTINGS, app: legacyTheme } : DEFAULT_SETTINGS;
   }
-  return isTheme(legacyTheme) ? { ...DEFAULT_SETTINGS, app: legacyTheme } : DEFAULT_SETTINGS;
+  const stored = parseStoredObject(raw);
+  if (!stored) return DEFAULT_SETTINGS;
+  return {
+    app: valueOr(stored.app, isAppPreference, DEFAULT_SETTINGS.app),
+    canvas: valueOr(stored.canvas, isCanvasPreference, DEFAULT_SETTINGS.canvas),
+    sort: valueOr(stored.sort, isSortKey, DEFAULT_SETTINGS.sort),
+  };
 };
 
 /** The theme actually in effect for the app, given the choice and the system setting. */

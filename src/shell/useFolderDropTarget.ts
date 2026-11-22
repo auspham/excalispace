@@ -1,8 +1,8 @@
 import { type DragEvent, useState } from "react";
 import type { FolderId } from "../domain/folder";
-import { canMoveFolder } from "../domain/folderTree";
 import { useLibrary } from "../features/library/LibraryContext";
 import { useDrag } from "./DragContext";
+import { canDrop } from "./dropRules";
 
 /**
  * Turns an element into a place drawings or folders can be dropped (null means the library root).
@@ -14,15 +14,7 @@ export function useFolderDropTarget(targetId: FolderId | null) {
   const { folders, drawings, moveDrawing, moveFolder } = useLibrary();
   const [isOver, setIsOver] = useState(false);
 
-  const accepts = (): boolean => {
-    if (!dragging) return false;
-    if (dragging.kind === "drawing") {
-      const current = drawings?.find((meta) => meta.id === dragging.id)?.folderId ?? null;
-      return current !== targetId;
-    }
-    const current = folders.find((folder) => folder.id === dragging.id)?.parentId ?? null;
-    return current !== targetId && canMoveFolder(folders, dragging.id, targetId);
-  };
+  const accepts = (): boolean => canDrop(dragging, targetId, { folders, drawings });
 
   return {
     isOver: isOver && accepts(),

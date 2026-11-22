@@ -14,7 +14,8 @@ import type { FolderId, FolderMeta } from "../../domain/folder";
 import { countDrawingsIn, descendantIds } from "../../domain/folderTree";
 import { TRASH_RETENTION_MS } from "../../shared/constants";
 import { downloadBlob } from "../../shared/download";
-import { buildBackup, parseBackup, restoreBackup } from "../backup/backup";
+import { buildBackup, restoreBackup } from "../backup/backup";
+import { parseBackup } from "../backup/backupFormat";
 import type { ObservableLibraryRepository } from "../../storage/ChangeNotifyingRepository";
 
 /** Name given to a new folder. The UI immediately starts renaming it. */

@@ -10,6 +10,23 @@ export interface KeyLike {
   altKey?: boolean;
 }
 
+/** Which action each key triggers. A Map, so inherited names like `constructor` never match. */
+const KEY_ACTIONS: ReadonlyMap<string, PresentationAction> = new Map([
+  ["ArrowRight", "next"],
+  ["ArrowDown", "next"],
+  ["PageDown", "next"],
+  ["Enter", "next"],
+  ["ArrowLeft", "prev"],
+  ["ArrowUp", "prev"],
+  ["PageUp", "prev"],
+  ["Backspace", "prev"],
+  ["Home", "first"],
+  ["End", "last"],
+  ["Escape", "exit"],
+  ["l", "laser"],
+  ["L", "laser"],
+]);
+
 /**
  * Maps a key press to a presentation action. Presenter clickers usually send PageUp and PageDown,
  * so those work alongside the arrows and space. Keys held with Ctrl, Meta or Alt are ignored so
@@ -17,31 +34,8 @@ export interface KeyLike {
  */
 export const keyToAction = (event: KeyLike): PresentationAction | null => {
   if (event.ctrlKey || event.metaKey || event.altKey) return null;
-  switch (event.key) {
-    case " ":
-      return event.shiftKey ? "prev" : "next";
-    case "ArrowRight":
-    case "ArrowDown":
-    case "PageDown":
-    case "Enter":
-      return "next";
-    case "ArrowLeft":
-    case "ArrowUp":
-    case "PageUp":
-    case "Backspace":
-      return "prev";
-    case "Home":
-      return "first";
-    case "End":
-      return "last";
-    case "Escape":
-      return "exit";
-    case "l":
-    case "L":
-      return "laser";
-    default:
-      return null;
-  }
+  if (event.key === " ") return event.shiftKey ? "prev" : "next";
+  return KEY_ACTIONS.get(event.key) ?? null;
 };
 
 /** Moves the slide index by `delta`, clamped to the slides that exist. */
