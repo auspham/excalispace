@@ -12,7 +12,7 @@ import { useRepository } from "../../storage/RepositoryContext";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { EditorMainMenu } from "./EditorMainMenu";
 import { ExportMenu } from "./ExportMenu";
-import { HistoryPanel } from "./HistoryPanel";
+import { HistoryPanel } from "../history/HistoryPanel";
 import { LaserOverlay } from "../presentation/LaserOverlay";
 import { PresentationControls } from "../presentation/PresentationControls";
 import { usePresentation } from "../presentation/usePresentation";
@@ -279,7 +279,7 @@ function Editor({ initialMeta, content, onReload }: EditorProps) {
         {historyOpen && !presentation.presenting && (
           <HistoryPanel
             drawingId={initialMeta.id}
-            controller={controller}
+            flush={controller.flush}
             onRestored={onReload}
             onClose={() => setHistoryOpen(false)}
           />
