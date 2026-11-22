@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { type TokenSource, signOut } from "../../cloud/authClient";
 import type { GitHubClient } from "../../cloud/GitHubClient";
 import type { AccessibleRepo } from "../../cloud/repoList";
+import { clearSignedIn } from "../../cloud/signInHint";
 import { readRepoSelection, writeRepoSelection } from "../../cloud/repoSelection";
 import type { LocalReplica } from "../../sync/LocalReplica";
 import { connectRepo } from "./connectRepo";
@@ -40,6 +41,7 @@ export function useAccountState(tokens: TokenSource, client: GitHubClient, repli
   const leave = useCallback(async () => {
     await disconnect();
     await signOut();
+    clearSignedIn();
     tokens.invalidate();
     set({ status: "signed-out" });
   }, [disconnect, tokens, set]);

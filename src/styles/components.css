@@ -640,3 +640,7 @@
   cursor: pointer;
   border: 0;
 }
+
+.account-actions {
+  margin-bottom: 18px;
+}
