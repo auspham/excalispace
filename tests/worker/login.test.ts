@@ -71,6 +71,15 @@ describe("finishing sign in", () => {
     );
   });
 
+  it("just returns to the app after the user installs the GitHub App", async () => {
+    const request = new Request(
+      `${ORIGIN}/api/auth/callback?code=abc&installation_id=1&setup_action=install`,
+    );
+    const response = await handleCallback(contextFor(request));
+    expect(response.headers.get("Location")).toBe("/?installed=1");
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
   it("refuses a callback with no sign in in progress", async () => {
     const request = new Request(`${ORIGIN}/api/auth/callback?code=abc&state=x`);
     const response = await handleCallback(contextFor(request));
