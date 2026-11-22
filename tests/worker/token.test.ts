@@ -120,6 +120,11 @@ describe("logout and routing", () => {
     ).toBe("asset");
   });
 
+  it("tells the page which GitHub App to link to", async () => {
+    const response = await route(contextFor(new Request(`${ORIGIN}/api/config`)));
+    expect(await response.json()).toEqual({ appSlug: "excalispace-app" });
+  });
+
   it("only accepts the right method for a route", async () => {
     expect((await route(contextFor(new Request(`${ORIGIN}/api/auth/token`)))).status).toBe(404);
   });

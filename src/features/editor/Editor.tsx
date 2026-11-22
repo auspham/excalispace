@@ -5,11 +5,13 @@ import { classNames } from "../../shared/classNames";
 import { LaserOverlay } from "../presentation/LaserOverlay";
 import { PresentationControls } from "../presentation/PresentationControls";
 import { usePresentation } from "../presentation/usePresentation";
+import { useAccount } from "../account/AccountContext";
 import { EditorBar } from "./EditorBar";
 import { EditorBody } from "./EditorBody";
 import { useDrawingLocation } from "./useDrawingLocation";
 import { useInitialThumbnail } from "./useInitialThumbnail";
 import { useSaveController } from "./useSaveController";
+import { useReloadOnRemoteChange } from "./useReloadOnRemoteChange";
 import { useSaveLifecycle } from "./useSaveLifecycle";
 
 interface EditorProps {
@@ -30,7 +32,9 @@ export function Editor({ initialMeta, content, onReload }: EditorProps) {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const presentation = usePresentation(api, rootRef);
-  useSaveLifecycle(controller);
+  const { syncNow } = useAccount();
+  useSaveLifecycle(controller, syncNow);
+  useReloadOnRemoteChange(initialMeta.id, controller, onReload);
   useInitialThumbnail(controller, initialMeta, content);
 
   return (

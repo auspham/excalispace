@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appState, filesOf, image, rect } from "../helpers";
 import { makeDevice, tick } from "./device";
+import { LocalReplica } from "../../src/sync/LocalReplica";
+import { SyncEngine } from "../../src/sync/SyncEngine";
 import { MemoryRemote } from "./memoryRemote";
 
 vi.mock("@excalidraw/excalidraw", async () => (await import("../excalidrawMock")).excalidrawMock);
@@ -132,6 +134,28 @@ describe("syncing between two devices", () => {
     await a.engine.syncNow();
     await b.engine.syncNow();
     expect((await b.repo.listTrashed()).map((m) => m.id)).toEqual([meta.id]);
+  });
+});
+
+describe("pointing the library at a different repo", () => {
+  it("uploads the whole library to the new repo, folders included", async () => {
+    const a = await makeDevice(remote);
+    const folder = await a.repo.createFolder("Work", null);
+    const meta = await a.repo.create("Plan", content("r1"), folder.id);
+    await a.engine.syncNow();
+    const other = new MemoryRemote();
+    const moved = await makeDevice(other);
+    await moved.repo.create("Plan", content("r1"));
+    await new LocalReplica(a.db).reset();
+    const again = new SyncEngine({
+      remote: other,
+      local: new LocalReplica(a.db),
+      env: () => ({ now: Date.now(), newId: () => "x" }),
+      onApplied: () => undefined,
+    });
+    await again.syncNow();
+    expect(other.files().has(`drawings/${meta.id}/scene.excalidraw`)).toBe(true);
+    expect(JSON.parse(other.files().get("library.json") ?? "{}").folders).toHaveLength(1);
   });
 });
 

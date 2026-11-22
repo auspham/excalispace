@@ -2,6 +2,7 @@ import { handleCallback } from "./auth/callback";
 import { handleLogin } from "./auth/login";
 import { handleLogout } from "./auth/logout";
 import { handleToken } from "./auth/token";
+import { handleConfig } from "./config";
 import type { Context, WorkerEnv } from "./env";
 import { failure } from "./http";
 
@@ -9,6 +10,7 @@ type Handler = (ctx: Context) => Promise<Response>;
 
 /** The API routes, keyed by method and path. */
 const ROUTES = new Map<string, Handler>([
+  ["GET /api/config", handleConfig],
   ["GET /api/auth/login", handleLogin],
   ["GET /api/auth/callback", handleCallback],
   ["POST /api/auth/token", handleToken],

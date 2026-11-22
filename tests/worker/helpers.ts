@@ -8,6 +8,7 @@ export const NOW = 1_800_000_000_000;
 export const env: WorkerEnv = {
   GITHUB_CLIENT_ID: "client-id",
   GITHUB_CLIENT_SECRET: "client-secret",
+  GITHUB_APP_SLUG: "excalispace-app",
   SESSION_SECRET: "a-long-random-test-secret",
   ASSETS: { fetch: async () => new Response("asset") },
 };

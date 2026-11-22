@@ -2,6 +2,8 @@
 export interface WorkerEnv {
   GITHUB_CLIENT_ID: string;
   GITHUB_CLIENT_SECRET: string;
+  /** The app's name in its GitHub address, `github.com/apps/<slug>`. Public, and used to link to the install page. */
+  GITHUB_APP_SLUG: string;
   /** Any long random string. Cookies are encrypted with a key derived from it. */
   SESSION_SECRET: string;
   /** The static site, for every path that is not an API route. */

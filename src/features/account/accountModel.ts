@@ -1,0 +1,65 @@
+import type { AccessibleRepo } from "../../cloud/repoList";
+import type { RepoRef } from "../../cloud/repoSelection";
+import type { RepoState } from "../../cloud/repoInspection";
+import type { SyncStatus } from "../../sync/syncStatus";
+
+/** Where the user stands with GitHub: from signed out to syncing with a chosen repo. */
+export type AccountState =
+  | { status: "loading" }
+  | { status: "signed-out" }
+  | { status: "error"; message: string }
+  | { status: "needs-install"; login: string }
+  | { status: "choose-repo"; login: string; repos: AccessibleRepo[] }
+  | { status: "ready"; login: string; repo: RepoRef };
+
+const sameRepo = (a: RepoRef, b: RepoRef): boolean => a.owner === b.owner && a.name === b.name;
+
+/**
+ * Works out the state for a signed in user. A remembered repo is used only while the app is still
+ * installed on it. With no repos at all the app has to be installed first, and otherwise the user
+ * chooses one.
+ */
+export function resolveAccount(
+  login: string,
+  repos: readonly AccessibleRepo[],
+  selected: RepoRef | null,
+): AccountState {
+  if (selected && repos.some((repo) => sameRepo(repo, selected))) {
+    return { status: "ready", login, repo: selected };
+  }
+  if (repos.length === 0) return { status: "needs-install", login };
+  return { status: "choose-repo", login, repos: [...repos] };
+}
+
+/** Why a repo cannot be used, or null if it can. Drawings must stay private, and other people's code must stay untouched. */
+export function repoProblem(repo: AccessibleRepo, contents: RepoState | null): string | null {
+  if (!repo.isPrivate)
+    return "This repository is public. Choose a private one so your drawings stay private.";
+  if (contents === "foreign") {
+    return "This repository already holds other files. Choose an empty private repository.";
+  }
+  return null;
+}
+
+/** The sentence under the sync switch: what is happening, in plain words. */
+export function describeSync(status: SyncStatus): string {
+  if (status.state === "syncing") return "Syncing...";
+  if (status.state === "offline")
+    return "Offline. Changes are kept here and uploaded when you are back online.";
+  if (status.state === "error") return status.error ?? "Sync failed.";
+  if (status.pending) return "Changes are waiting to be uploaded.";
+  return status.lastSyncedAt === null ? "Not synced yet." : "Everything is synced.";
+}
+
+/** The cloud badge's wording and how it should look, using the save badge's styles. */
+export function cloudBadge(status: SyncStatus): {
+  label: string;
+  tone: "saved" | "dirty" | "saving" | "error";
+} {
+  if (status.state === "syncing") return { label: "Syncing...", tone: "saving" };
+  if (status.state === "error") return { label: "Sync failed", tone: "error" };
+  if (status.state === "offline") return { label: "Offline", tone: "dirty" };
+  return status.pending
+    ? { label: "Not synced", tone: "dirty" }
+    : { label: "Synced", tone: "saved" };
+}

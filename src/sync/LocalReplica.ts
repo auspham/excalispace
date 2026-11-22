@@ -6,6 +6,7 @@ import { applyRemote } from "./applyRemote";
 import { buildLocalDocument } from "./localDocument";
 import type { LibraryDocument } from "./libraryDocument";
 import type { MergeResult } from "./mergeLibrary";
+import { resetSyncState } from "./resetSync";
 import { readScenePayload, recordUploads, storedFileIds } from "./scenePayload";
 
 /** The local library as the sync engine sees it, backed by the browser database. */
@@ -23,6 +24,8 @@ export class LocalReplica implements LocalPort {
   readScene = (id: string): Promise<ScenePayload | null> => readScenePayload(this.db, id);
   apply = (merge: MergeResult, pulls: readonly PullPayload[]): Promise<void> =>
     applyRemote(this.db, merge, pulls);
+  /** Forgets the remote, so the library is uploaded afresh to a different repo. */
+  reset = (): Promise<void> => resetSyncState(this.db);
   finishPush = (receipts: readonly UploadReceipt[]): Promise<void> =>
     recordUploads(this.db, receipts);
 }

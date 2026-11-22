@@ -4,6 +4,7 @@ import type { FolderMeta } from "../../domain/folder";
 import type { SaveStatus } from "../../domain/drawing";
 import { classNames } from "../../shared/classNames";
 import { SidebarToggle } from "../../shell/SidebarToggle";
+import { CloudStatusBadge } from "../account/CloudStatusBadge";
 import { ExportMenu } from "../export/ExportMenu";
 import type { Presentation } from "../presentation/usePresentation";
 import { EditorBreadcrumbs } from "./EditorBreadcrumbs";
@@ -74,6 +75,7 @@ export function EditorBar({
       <PresentButton api={api} presentation={presentation} />
       <ExportMenu api={api} name={name} />
       <HistoryButton open={historyOpen} onToggle={onToggleHistory} />
+      <CloudStatusBadge />
       <SaveStatusBadge status={status} onRetry={onRetrySave} />
     </header>
   );
