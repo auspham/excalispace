@@ -4,11 +4,11 @@ import { useAccount } from "../AccountContext";
 import { SignOutButton } from "./SignOutButton";
 
 const STEPS =
-  'Create a private repository on GitHub, then install the app on it. On GitHub\'s page choose "Only select repositories" and pick just that one: the app can then see nothing else.';
+  'Create a private repository on GitHub, then install the app on it. On GitHub\'s page choose "Only select repositories" and pick just that one: the app can then see nothing else. Come back to this tab afterwards and it will appear here.';
 
 /** Shown when the app is not installed on any repository yet. */
 export function InstallPanel({ login }: { login: string }) {
-  const { appSlug, refresh } = useAccount();
+  const { appSlug } = useAccount();
   const installUrl = appSlug ? `https://github.com/apps/${appSlug}/installations/new` : null;
 
   return (
@@ -32,9 +32,6 @@ export function InstallPanel({ login }: { login: string }) {
             <ExternalLink size={15} strokeWidth={1.75} /> Install on GitHub
           </a>
         )}
-        <button type="button" className="button" onClick={() => void refresh()}>
-          I have installed it
-        </button>
       </SettingRow>
     </>
   );
