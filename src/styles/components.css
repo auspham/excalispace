@@ -711,19 +711,35 @@
   }
 }
 
-.hero-syncing,
 .sidebar-syncing {
   display: flex;
   gap: 8px;
   align-items: center;
 }
 
-.hero-syncing {
-  justify-content: center;
-}
-
 .sidebar-syncing {
   margin: 4px 8px 8px;
   font-size: 0.78125rem;
   color: var(--muted);
+}
+
+.syncing-panel {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 20px 22px;
+  margin: 8px 0 28px;
+  color: var(--text-2);
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+
+.syncing-panel p {
+  margin: 0;
+}
+
+.syncing-title {
+  font-weight: 600;
+  color: var(--text);
 }

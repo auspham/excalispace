@@ -2,6 +2,8 @@ import { Link, useParams } from "react-router";
 import type { FolderMeta } from "../../domain/folder";
 import { useSettings } from "../../shared/settings";
 import { PageFrame } from "../../shell/PageFrame";
+import { SyncingPanel } from "../account/SyncingPanel";
+import { useFirstSyncPending } from "../account/useFirstSyncPending";
 import { CreateActions } from "../library/CreateActions";
 import { useLibrary } from "../library/LibraryContext";
 import { DrawingsSection, FoldersSection } from "../library/Sections";
@@ -13,6 +15,7 @@ import { folderContents } from "./folderContents";
 function FolderView({ folder }: { folder: FolderMeta }) {
   const { folders, drawings } = useLibrary();
   const { settings } = useSettings();
+  const syncing = useFirstSyncPending();
   const contents = folderContents(folders, drawings ?? [], folder.id, settings.sort);
   const isEmpty = contents.subfolders.length === 0 && contents.drawings.length === 0;
 
@@ -22,7 +25,8 @@ function FolderView({ folder }: { folder: FolderMeta }) {
         <FolderTitle folder={folder} />
         <CreateActions folderId={folder.id} />
       </header>
-      {isEmpty && (
+      {syncing && <SyncingPanel />}
+      {isEmpty && !syncing && (
         <p className="muted empty-note">
           This folder is empty. Drag drawings here, or create a new one.
         </p>
