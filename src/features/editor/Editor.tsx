@@ -13,6 +13,7 @@ import { useInitialThumbnail } from "./useInitialThumbnail";
 import { useSaveController } from "./useSaveController";
 import { useReloadOnRemoteChange } from "./useReloadOnRemoteChange";
 import { useSaveLifecycle } from "./useSaveLifecycle";
+import { useShapeSwitchKey } from "./useShapeSwitchKey";
 
 interface EditorProps {
   initialMeta: DrawingMeta;
@@ -34,6 +35,7 @@ export function Editor({ initialMeta, content, onReload }: EditorProps) {
   const presentation = usePresentation(api, rootRef);
   const { syncNow } = useAccount();
   useSaveLifecycle(controller, syncNow);
+  useShapeSwitchKey(api);
   useReloadOnRemoteChange(initialMeta.id, controller, onReload);
   useInitialThumbnail(controller, initialMeta, content);
 
