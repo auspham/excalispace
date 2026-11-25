@@ -22,6 +22,9 @@ export class HeadMovedError extends Error {
 /** A request could not reach the remote at all, which usually means the device is offline. */
 export class NetworkError extends Error {}
 
+/** The user's session ended, so syncing cannot go on until they sign in again. */
+export class SessionEndedError extends Error {}
+
 /**
  * Where the library is kept remotely: a git repo, seen as files at a commit. Keeping the sync engine
  * to this small interface is what lets tests use memory and another backend be added later.

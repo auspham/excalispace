@@ -24,8 +24,14 @@ export const IDLE_SIGNAL = new Signal<SyncStatus>(INITIAL_SYNC_STATUS);
 /**
  * Runs a sync engine for as long as the account is ready, and stops it when the user signs out or
  * picks another repo. Returns the engine and the last change sync made to drawings.
+ * `onSessionEnded` must keep its identity across renders, or the engine is rebuilt each time.
  */
-export function useSyncEngine(account: AccountState, client: GitHubClient, runtime: SyncRuntime) {
+export function useSyncEngine(
+  account: AccountState,
+  client: GitHubClient,
+  runtime: SyncRuntime,
+  onSessionEnded: () => Promise<void>,
+) {
   const [remoteChange, setRemoteChange] = useState<RemoteChange | null>(null);
   const repo = account.status === "ready" ? account.repo : null;
   const owner = repo?.owner;
@@ -41,8 +47,9 @@ export function useSyncEngine(account: AccountState, client: GitHubClient, runti
         runtime.notifyChanged();
         setRemoteChange({ ids, at: ++changeCount });
       },
+      onSessionEnded,
     });
-  }, [owner, name, client, runtime]);
+  }, [owner, name, client, runtime, onSessionEnded]);
 
   useEffect(
     () => (engine ? startSyncTriggers(engine, runtime.trigger) : undefined),

@@ -1,7 +1,7 @@
 import { RestartableTimer } from "../shared/RestartableTimer";
 import { Signal } from "../shared/Signal";
 import { type SyncDeps, syncOnce } from "./syncOnce";
-import { HeadMovedError } from "./RemoteStore";
+import { HeadMovedError, SessionEndedError } from "./RemoteStore";
 import {
   INITIAL_SYNC_STATUS,
   type SyncStatus,
@@ -18,6 +18,8 @@ const MAX_ATTEMPTS = 3;
 export interface SyncEngineOptions extends SyncDeps {
   /** Called with the ids of drawings the remote changed locally. */
   onApplied: (ids: readonly string[]) => void;
+  /** Called when the session has ended, so the account can ask the user to sign in again. */
+  onSessionEnded?: () => Promise<void>;
   pushDelayMs?: number;
 }
 
@@ -65,6 +67,7 @@ export class SyncEngine {
       if (applied.length > 0) this.options.onApplied(applied);
       this.patch({ state: "idle", pending: this.changes !== seen, lastSyncedAt: Date.now() });
     } catch (error) {
+      if (error instanceof SessionEndedError) void this.options.onSessionEnded?.();
       const offline = isOfflineError(error);
       this.patch({
         state: offline ? "offline" : "error",

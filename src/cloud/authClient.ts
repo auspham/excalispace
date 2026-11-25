@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NetworkError } from "../sync/RemoteStore";
+import { NetworkError, SessionEndedError } from "../sync/RemoteStore";
 
 /** What the Worker hands out: an access token for GitHub's API, when it expires, and whose it is. */
 const tokenSchema = z.object({
@@ -10,7 +10,7 @@ const tokenSchema = z.object({
 export type AuthToken = z.infer<typeof tokenSchema>;
 
 /** There is no valid session, so the user has to sign in. */
-export class SignedOutError extends Error {
+export class SignedOutError extends SessionEndedError {
   constructor() {
     super("You are signed out");
   }

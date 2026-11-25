@@ -85,15 +85,36 @@ export function describeSync(status: SyncStatus): string {
   return status.lastSyncedAt === null ? "Not synced yet." : "Everything is synced.";
 }
 
+/** The save badge's styles, which the account badge reuses. */
+export type BadgeTone = "saved" | "dirty" | "saving" | "error";
+
 /** The cloud badge's wording and how it should look, using the save badge's styles. */
-export function cloudBadge(status: SyncStatus): {
-  label: string;
-  tone: "saved" | "dirty" | "saving" | "error";
-} {
+export function cloudBadge(status: SyncStatus): { label: string; tone: BadgeTone } {
   if (status.state === "syncing") return { label: "Syncing...", tone: "saving" };
   if (status.state === "error") return { label: "Sync failed", tone: "error" };
   if (status.state === "offline") return { label: "Offline", tone: "dirty" };
   return status.pending
     ? { label: "Not synced", tone: "dirty" }
     : { label: "Synced", tone: "saved" };
+}
+
+/** The editor bar's account pill: its wording, look and tooltip. */
+export interface AccountBadge {
+  label: string;
+  tone: BadgeTone;
+  title: string;
+}
+
+/**
+ * The editor bar's account pill. Shows sync progress while a repo is connected, and an invitation
+ * to sign in when signed out, since an ended session would otherwise leave nothing on screen.
+ * Other states have a step to take in settings, so the pill stays hidden.
+ */
+export function accountBadge(state: AccountState, status: SyncStatus): AccountBadge | null {
+  if (state.status === "signed-out") {
+    return { label: "Sign in", tone: "dirty", title: "Sign in with GitHub to sync your drawings" };
+  }
+  if (state.status !== "ready") return null;
+  const { label, tone } = cloudBadge(status);
+  return { label, tone, title: `GitHub sync: ${label}` };
 }
