@@ -269,6 +269,17 @@ describe("when things go wrong", () => {
     expect(remote.commitCount).toBe(1);
   });
 
+  it("tells the account when the session has ended, and only then", async () => {
+    const a = await makeDevice(remote);
+    await a.repo.create("Plan", content("r1"));
+    await a.engine.syncNow();
+    expect(a.sessionEnds).toHaveLength(0);
+    remote.sessionEnded = true;
+    await a.engine.syncNow();
+    expect(a.sessionEnds).toHaveLength(1);
+    expect(await names(a)).toEqual(["Plan"]);
+  });
+
   it("reports a damaged library file instead of overwriting it", async () => {
     const a = await makeDevice(remote);
     await a.repo.create("Plan", content("r1"));

@@ -1,6 +1,7 @@
 import {
   HeadMovedError,
   NetworkError,
+  SessionEndedError,
   type CommitChange,
   type RemoteStore,
 } from "../../src/sync/RemoteStore";
@@ -12,6 +13,7 @@ export class MemoryRemote implements RemoteStore {
   /** Runs just before a commit is checked, so a test can make another device commit first. */
   beforeCommit: (() => Promise<void>) | null = null;
   offline = false;
+  sessionEnded = false;
   commitCount = 0;
 
   async readHead(): Promise<string | null> {
@@ -45,5 +47,6 @@ export class MemoryRemote implements RemoteStore {
 
   private check(): void {
     if (this.offline) throw new NetworkError("offline");
+    if (this.sessionEnded) throw new SessionEndedError("signed out");
   }
 }

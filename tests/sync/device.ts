@@ -18,14 +18,16 @@ export async function makeDevice(remote: RemoteStore, pushDelayMs?: number) {
   const trigger = new SyncTrigger();
   const repo = new SyncTrackingRepository(new LocalDrawingRepository(db), state, trigger);
   const applied: string[][] = [];
+  const sessionEnds: true[] = [];
   const engine = new SyncEngine({
     remote,
     local: new LocalReplica(db),
     env: () => ({ now: Date.now(), newId: () => `copy-${++ids}` }),
     pushDelayMs,
     onApplied: (changed) => applied.push([...changed]),
+    onSessionEnded: async () => void sessionEnds.push(true),
   });
-  return { db, repo, state, engine, trigger, applied };
+  return { db, repo, state, engine, trigger, applied, sessionEnds };
 }
 
 /** Moves the clock on, so changes made one after another have distinct times. */

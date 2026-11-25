@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { SignedOutError, WorkerTokenSource } from "../../src/cloud/authClient";
-import { NetworkError } from "../../src/sync/RemoteStore";
+import { NetworkError, SessionEndedError } from "../../src/sync/RemoteStore";
 
 const NOW = 1_000_000;
 const answer = (expiresAt: number) =>
@@ -35,6 +35,8 @@ describe("WorkerTokenSource", () => {
       () => NOW,
     );
     await expect(signedOut.get()).rejects.toBeInstanceOf(SignedOutError);
+    // Sync recognises an ended session by this base class, since it cannot import the auth client.
+    await expect(signedOut.get()).rejects.toBeInstanceOf(SessionEndedError);
     const down = new WorkerTokenSource(
       (async () => Promise.reject(new TypeError("x"))) as never,
       () => NOW,

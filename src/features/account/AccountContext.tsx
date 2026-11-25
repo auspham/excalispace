@@ -35,7 +35,7 @@ export function AccountProvider({
   const tokens = useMemo(() => new WorkerTokenSource(), []);
   const client = useMemo(() => new GitHubClient(tokens), [tokens]);
   const account = useAccountState(tokens, client, runtime.replica);
-  const { engine, remoteChange } = useSyncEngine(account.state, client, runtime);
+  const { engine, remoteChange } = useSyncEngine(account.state, client, runtime, account.refresh);
   const signal = engine?.status ?? IDLE_SIGNAL;
   const syncStatus = useSyncExternalStore(signal.subscribe, signal.get);
   const appSlug = useAppSlug();
