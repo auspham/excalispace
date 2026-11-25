@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  accountBadge,
   autoConnectTarget,
   cloudBadge,
   describeSync,
@@ -74,6 +75,30 @@ describe("describing sync", () => {
       tone: "dirty",
     });
     expect(cloudBadge(INITIAL_SYNC_STATUS)).toEqual({ label: "Synced", tone: "saved" });
+  });
+});
+
+describe("accountBadge", () => {
+  it("invites a signed out user to sign in", () => {
+    expect(accountBadge({ status: "signed-out" }, INITIAL_SYNC_STATUS)).toMatchObject({
+      label: "Sign in",
+      tone: "dirty",
+    });
+  });
+
+  it("shows sync progress while a repo is connected", () => {
+    const ready = { status: "ready" as const, login: "me", repo: { owner: "me", name: "notes" } };
+    const failed = { ...INITIAL_SYNC_STATUS, state: "error" as const };
+    expect(accountBadge(ready, failed)).toEqual({
+      ...cloudBadge(failed),
+      title: "GitHub sync: Sync failed",
+    });
+  });
+
+  it("stays hidden while the account loads or has a step to take", () => {
+    expect(accountBadge({ status: "loading" }, INITIAL_SYNC_STATUS)).toBeNull();
+    expect(accountBadge({ status: "needs-install", login: "me" }, INITIAL_SYNC_STATUS)).toBeNull();
+    expect(accountBadge({ status: "error", message: "x" }, INITIAL_SYNC_STATUS)).toBeNull();
   });
 });
 
