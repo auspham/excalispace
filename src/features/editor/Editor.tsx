@@ -1,4 +1,3 @@
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useRef, useState } from "react";
 import type { DrawingContent, DrawingMeta } from "../../domain/drawing";
 import { classNames } from "../../shared/classNames";
@@ -10,10 +9,10 @@ import { EditorBar } from "./EditorBar";
 import { EditorBody } from "./EditorBody";
 import { useDrawingLocation } from "./useDrawingLocation";
 import { useInitialThumbnail } from "./useInitialThumbnail";
+import { useCanvasApi } from "./useCanvasApi";
 import { useSaveController } from "./useSaveController";
 import { useReloadOnRemoteChange } from "./useReloadOnRemoteChange";
 import { useSaveLifecycle } from "./useSaveLifecycle";
-import { useShapeSwitchKey } from "./useShapeSwitchKey";
 
 interface EditorProps {
   initialMeta: DrawingMeta;
@@ -30,12 +29,11 @@ export function Editor({ initialMeta, content, onReload }: EditorProps) {
   const { name, trail } = useDrawingLocation(initialMeta);
   const { controller, status } = useSaveController(initialMeta, content);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
+  const [api, setApi] = useCanvasApi();
   const rootRef = useRef<HTMLDivElement>(null);
   const presentation = usePresentation(api, rootRef);
   const { syncNow } = useAccount();
   useSaveLifecycle(controller, syncNow);
-  useShapeSwitchKey(api);
   useReloadOnRemoteChange(initialMeta.id, controller, onReload);
   useInitialThumbnail(controller, initialMeta, content);
 
