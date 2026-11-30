@@ -1,6 +1,7 @@
 import { type ReactNode, createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { FolderId } from "../domain/folder";
 import { type ImportTargetState, useImportTarget } from "./useImportTarget";
+import { useSearchOpen } from "./useSearchOpen";
 
 /** Screens narrower than this show the sidebar as an overlay instead of a column. */
 const NARROW_QUERY = "(max-width: 760px)";
@@ -16,6 +17,9 @@ interface ShellValue {
   importTarget: ImportTargetState;
   openImport: (folderId?: FolderId | null) => void;
   closeImport: () => void;
+  searchOpen: boolean;
+  openSearch: () => void;
+  closeSearch: () => void;
 }
 
 const ShellContext = createContext<ShellValue | null>(null);
@@ -32,6 +36,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
   const { importTarget, openImport, closeImport } = useImportTarget();
+  const search = useSearchOpen();
 
   const toggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
   const closeSidebarIfNarrow = useCallback(() => {
@@ -49,6 +54,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       importTarget,
       openImport,
       closeImport,
+      ...search,
     }),
     [
       sidebarOpen,
@@ -60,6 +66,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       importTarget,
       openImport,
       closeImport,
+      search,
     ],
   );
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>;

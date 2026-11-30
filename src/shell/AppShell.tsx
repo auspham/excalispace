@@ -3,6 +3,7 @@ import { DropOverlay } from "../features/import/DropOverlay";
 import { ImportDialog } from "../features/import/ImportDialog";
 import { useLibraryFileDrop } from "../features/import/useLibraryFileDrop";
 import { UpdateNotice } from "../features/pwa/UpdateNotice";
+import { SearchDialog } from "../features/search/SearchDialog";
 import { useOpenSettingsAfterSignIn } from "../features/account/useOpenSettingsAfterSignIn";
 import { DragProvider } from "./DragContext";
 import { SettingsDialog } from "./settings/SettingsDialog";
@@ -33,6 +34,7 @@ export function AppShell() {
         </main>
         <SettingsDialog />
         <ImportDialog />
+        <SearchDialog />
         {dropping && <DropOverlay />}
         <UpdateNotice />
       </div>
