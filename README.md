@@ -5,11 +5,11 @@ Excalispace is a personal Excalidraw library at `excalidraw.auspham.dev`: nested
 ## Commands
 
 ```sh
-pnpm dev       # app and Worker on http://localhost:5173
+pnpm dev        # site and API on http://localhost:8888, through netlify dev
+pnpm dev:site   # the site alone, through Vite on http://localhost:5173, with no API
 pnpm test
 pnpm lint
 pnpm build
-pnpm deploy    # build and deploy to Cloudflare
 ```
 
 ## Offline and installing
@@ -24,7 +24,7 @@ The built app is a PWA. After the first visit a service worker stores everything
 
 ## Hosting on Netlify
 
-The site and the API run on one address, `https://excalidraw.auspham.dev`. `netlify.toml` builds with `pnpm run build`, publishes `dist/client`, and sends every other path to `index.html` so the app can route it. The sign-in routes are a Netlify function, `netlify/functions/api.ts`, which answers everything under `/api/` with the same code as the Cloudflare Worker in `worker/`.
+The site and the API run on one address, `https://excalidraw.auspham.dev`. `netlify.toml` builds with `pnpm run build`, publishes `dist`, and sends every other path to `index.html` so the app can route it. The sign-in routes are a Netlify function, `netlify/functions/api.ts`, which answers everything under `/api/` with the code in `server/`.
 
 Set these environment variables in the site's settings (Site configuration, then Environment variables), for the Functions scope. Mark `GITHUB_CLIENT_SECRET` and `SESSION_SECRET` as secret values. The other two are public, and `netlify.toml` exempts them from Netlify's secrets scan, which would otherwise fail the build because a short name like the slug also appears in the code:
 
@@ -35,41 +35,27 @@ Set these environment variables in the site's settings (Site configuration, then
 | `GITHUB_CLIENT_SECRET` | A client secret generated on the GitHub App's page.                                                                      |
 | `SESSION_SECRET`       | Any long random string, for example from `openssl rand -base64 32`. Without it every API route answers `not_configured`. |
 
-The GitHub App's callback URL must be `https://excalidraw.auspham.dev/api/auth/callback`. Add `http://localhost:8888/api/auth/callback` as a second callback URL to sign in while running locally with Netlify.
+## Local development
 
-To run the whole thing locally, with the site and the function on one address:
+`pnpm dev` runs `netlify dev`, which starts Vite for the site and serves the function at `http://localhost:8888/api/*`, so open `http://localhost:8888`. It needs no Netlify login or linked site.
 
-```sh
-pnpm dlx netlify-cli dev
-```
-
-It starts Vite for the site and serves the function at `http://localhost:8888/api/*`. It reads the variables from your Netlify site or from a `.env` file in the project root, so put the four values there. `pnpm dev` alone still works through the Cloudflare Worker and `.dev.vars`.
-
-The Cloudflare setup (`wrangler.jsonc`, `pnpm deploy`) is kept as a fallback and still works.
+Local secrets now go in a `.env` file in the project root, not `.dev.vars`. Copy `.env.example` to `.env` and fill in the four variables above. If you have an old `.dev.vars`, move its values into `.env`. Both files are ignored by git.
 
 ## GitHub sign-in setup
 
-Sign-in runs through a small server part, the Cloudflare Worker in `worker/` or the Netlify function that wraps it, because a GitHub App's client secret cannot live in the browser. Only sign-in and token refresh pass through it. Your drawings go from the browser straight to GitHub.
+Sign-in runs through a small server part, the Netlify function in `netlify/functions/api.ts` and the code in `server/`, because a GitHub App's client secret cannot live in the browser. Only sign-in and token refresh pass through it. Your drawings go from the browser straight to GitHub.
 
 1. Create a GitHub App at <https://github.com/settings/apps/new>:
-   - Callback URLs: `https://excalidraw.auspham.dev/api/auth/callback` and `http://localhost:5173/api/auth/callback`.
+   - Callback URLs: `https://excalidraw.auspham.dev/api/auth/callback` for production and `http://localhost:8888/api/auth/callback` for local development.
    - Under "Identifying and authorizing users", tick "Expire user authorization tokens". Leave "Request user authorization (OAuth) during installation" unticked.
    - Under "Post installation", set Setup URL to `https://excalidraw.auspham.dev/` and tick "Redirect on update". GitHub sends people back to the app after they install it.
    - Webhook: off.
    - Repository permissions: Contents "Read and write". Metadata "Read" is added for you.
    - Where can this app be installed: "Any account", so other people can use it.
 2. On the app's page, copy the Client ID and generate a client secret. The app's slug is the last part of its public address, `github.com/apps/<slug>`.
-3. For local development, copy `.dev.vars.example` to `.dev.vars` and fill it in. `SESSION_SECRET` can be any long random string, for example `openssl rand -base64 32`.
-4. For production, set the same four values as Worker secrets. Each command asks for the value:
+3. Put the four values in the Netlify site's environment variables for production, and in `.env` for local development.
 
-   ```sh
-   pnpm exec wrangler secret put GITHUB_APP_SLUG
-   pnpm exec wrangler secret put GITHUB_CLIENT_ID
-   pnpm exec wrangler secret put GITHUB_CLIENT_SECRET
-   pnpm exec wrangler secret put SESSION_SECRET
-   ```
-
-## How the Worker works
+## How the server works
 
 | Route                    | What it does                                                                                |
 | ------------------------ | ------------------------------------------------------------------------------------------- |
