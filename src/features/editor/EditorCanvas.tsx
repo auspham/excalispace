@@ -1,12 +1,13 @@
 import { Excalidraw, WelcomeScreen } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { DrawingContent } from "../../domain/drawing";
 import { useSettings } from "../../shared/settings";
 import { useAccount } from "../account/AccountContext";
 import { useShell } from "../../shell/ShellContext";
 import { EditorMainMenu } from "./EditorMainMenu";
 import type { SaveController } from "./SaveController";
+import { fitPastedText, fitTextOnceOpened } from "./textFitting";
 
 interface EditorCanvasProps {
   content: DrawingContent;
@@ -28,16 +29,23 @@ export function EditorCanvas({ content, name, controller, presenting, onApi }: E
   // Scroll to the content on open instead of restoring a saved viewport, so a drawing always opens
   // centred on what is in it.
   const initialData = useMemo(() => ({ ...content, scrollToContent: true }), [content]);
+  const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
+  // In an effect, because Excalidraw drops its change listeners whenever it unmounts.
+  useEffect(() => (api ? fitTextOnceOpened(api) : undefined), [api]);
 
   return (
     <div className="editor-canvas">
       <Excalidraw
-        excalidrawAPI={onApi}
+        excalidrawAPI={(excalidrawApi) => {
+          onApi(excalidrawApi);
+          setApi(excalidrawApi);
+        }}
         viewModeEnabled={presenting}
         zenModeEnabled={presenting}
         initialData={initialData}
         onChange={controller.onChange}
         onPointerUp={controller.onPointerUp}
+        onPaste={fitPastedText}
         theme={canvasTheme}
         name={name}
         UIOptions={{
