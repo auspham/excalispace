@@ -3,7 +3,7 @@ import { handleLogin } from "./auth/login";
 import { handleLogout } from "./auth/logout";
 import { handleToken } from "./auth/token";
 import { handleConfig } from "./config";
-import type { Context, WorkerEnv } from "./env";
+import type { Context, ServerEnv } from "./env";
 import { failure } from "./http";
 
 type Handler = (ctx: Context) => Promise<Response>;
@@ -31,6 +31,6 @@ export async function route(ctx: Context): Promise<Response> {
 }
 
 export default {
-  fetch: (request: Request, env: WorkerEnv): Promise<Response> =>
+  fetch: (request: Request, env: ServerEnv): Promise<Response> =>
     route({ request, env, fetch: (...args) => fetch(...args), now: Date.now }),
 };

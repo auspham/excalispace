@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { challengeOf } from "../../worker/auth/pkce";
-import { handleCallback } from "../../worker/auth/callback";
-import { handleLogin } from "../../worker/auth/login";
-import { open } from "../../worker/session/cookieCrypto";
+import { challengeOf } from "../../server/auth/pkce";
+import { handleCallback } from "../../server/auth/callback";
+import { handleLogin } from "../../server/auth/login";
+import { open } from "../../server/session/cookieCrypto";
 import { ORIGIN, contextFor, cookieHeader, env, githubTokens } from "./helpers";
 
 const startSignIn = async () => {
@@ -95,7 +95,7 @@ describe("finishing sign in", () => {
 
 describe("looking up the signed in user", () => {
   it("sends a User-Agent, which GitHub's API requires", async () => {
-    const { fetchLogin } = await import("../../worker/github/oauthClient");
+    const { fetchLogin } = await import("../../server/github/oauthClient");
     let headers: Headers | undefined;
     const stub = (_url: string, init?: RequestInit) => {
       headers = new Headers(init?.headers);

@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { handleLogout } from "../../worker/auth/logout";
-import { handleToken } from "../../worker/auth/token";
-import { route } from "../../worker/index";
-import { open } from "../../worker/session/cookieCrypto";
+import { handleLogout } from "../../server/auth/logout";
+import { handleToken } from "../../server/auth/token";
+import { route } from "../../server/index";
+import { open } from "../../server/session/cookieCrypto";
 import {
   NOW,
   ORIGIN,

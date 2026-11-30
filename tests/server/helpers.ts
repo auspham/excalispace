@@ -1,11 +1,11 @@
-import type { Context, WorkerEnv } from "../../worker/env";
-import { sealedCookie } from "../../worker/session/sealedCookie";
-import { SESSION_COOKIE, type Session } from "../../worker/session/session";
+import type { Context, ServerEnv } from "../../server/env";
+import { sealedCookie } from "../../server/session/sealedCookie";
+import { SESSION_COOKIE, type Session } from "../../server/session/session";
 
 export const ORIGIN = "https://excalidraw.test";
 export const NOW = 1_800_000_000_000;
 
-export const env: WorkerEnv = {
+export const env: ServerEnv = {
   GITHUB_CLIENT_ID: "client-id",
   GITHUB_CLIENT_SECRET: "client-secret",
   GITHUB_APP_SLUG: "excalispace-app",

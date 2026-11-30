@@ -1,4 +1,4 @@
-import { handleNetlify } from "../../worker/netlifyAdapter";
+import { handleNetlify } from "../../server/netlifyAdapter";
 
 /** Netlify's runtime global. It reads the site's environment variables. */
 declare const Netlify: { env: { get(name: string): string | undefined } };

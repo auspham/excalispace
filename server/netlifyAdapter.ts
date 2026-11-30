@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { WorkerEnv } from "./env";
+import type { ServerEnv } from "./env";
 import { failure } from "./http";
 import { route } from "./index";
 
@@ -20,7 +20,7 @@ const envSchema = z.object({
  * The Worker's settings, read from the environment. Null when `SESSION_SECRET` is missing: cookies
  * would then be encrypted with an empty secret, which protects nothing, so nothing may run.
  */
-export function workerEnvFrom(read: EnvReader): WorkerEnv | null {
+export function serverEnvFrom(read: EnvReader): ServerEnv | null {
   const env = envSchema.parse({
     GITHUB_CLIENT_ID: read("GITHUB_CLIENT_ID"),
     GITHUB_CLIENT_SECRET: read("GITHUB_CLIENT_SECRET"),
@@ -32,7 +32,7 @@ export function workerEnvFrom(read: EnvReader): WorkerEnv | null {
 
 /** Answers a request the way the Cloudflare Worker does, for hosts that run it as a function. */
 export async function handleNetlify(request: Request, read: EnvReader): Promise<Response> {
-  const env = workerEnvFrom(read);
+  const env = serverEnvFrom(read);
   if (!env) return failure("not_configured", 500);
   return route({ request, env, fetch: (...args) => fetch(...args), now: Date.now });
 }

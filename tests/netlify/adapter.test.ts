@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { handleNetlify, workerEnvFrom } from "../../worker/netlifyAdapter";
+import { handleNetlify, serverEnvFrom } from "../../server/netlifyAdapter";
 
 const ORIGIN = "https://excalidraw.auspham.dev";
 const vars: Record<string, string> = {
@@ -19,11 +19,11 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("reading the settings from the environment", () => {
   it("takes the four variables the Worker needs", () => {
-    expect(workerEnvFrom(read)).toEqual(vars);
+    expect(serverEnvFrom(read)).toEqual(vars);
   });
 
   it("treats a missing public or GitHub variable as empty, so each route can say what is wrong", () => {
-    const env = workerEnvFrom(without("GITHUB_CLIENT_ID", "GITHUB_APP_SLUG"));
+    const env = serverEnvFrom(without("GITHUB_CLIENT_ID", "GITHUB_APP_SLUG"));
     expect(env).toMatchObject({
       GITHUB_CLIENT_ID: "",
       GITHUB_APP_SLUG: "",
@@ -32,12 +32,12 @@ describe("reading the settings from the environment", () => {
   });
 
   it("refuses to run without a session secret, because cookies would be encrypted with nothing", () => {
-    expect(workerEnvFrom(without("SESSION_SECRET"))).toBeNull();
-    expect(workerEnvFrom((name) => (name === "SESSION_SECRET" ? "" : vars[name]))).toBeNull();
+    expect(serverEnvFrom(without("SESSION_SECRET"))).toBeNull();
+    expect(serverEnvFrom((name) => (name === "SESSION_SECRET" ? "" : vars[name]))).toBeNull();
   });
 
   it("has no static files of its own, since Netlify serves those", () => {
-    expect(workerEnvFrom(read)).not.toHaveProperty("ASSETS");
+    expect(serverEnvFrom(read)).not.toHaveProperty("ASSETS");
   });
 });
 

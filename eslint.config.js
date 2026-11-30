@@ -18,7 +18,7 @@ export default tseslint.config(
   },
   {
     // Reviewability budget: every source file must be readable in about five minutes.
-    files: ["src/**/*.{ts,tsx}", "worker/**/*.ts", "netlify/**/*.ts"],
+    files: ["src/**/*.{ts,tsx}", "server/**/*.ts", "netlify/**/*.ts"],
     rules: {
       "max-lines": ["error", { max: 150, skipComments: true, skipBlankLines: true }],
       "max-lines-per-function": [
@@ -64,7 +64,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["worker/**/*.ts", "netlify/**/*.ts"],
+    files: ["server/**/*.ts", "netlify/**/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

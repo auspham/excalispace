@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { fromBase64Url, toBase64Url } from "../../worker/session/base64url";
-import { open, seal } from "../../worker/session/cookieCrypto";
-import { clearCookie, readCookie, setCookie } from "../../worker/session/cookies";
+import { fromBase64Url, toBase64Url } from "../../server/session/base64url";
+import { open, seal } from "../../server/session/cookieCrypto";
+import { clearCookie, readCookie, setCookie } from "../../server/session/cookies";
 
 describe("seal and open", () => {
   it("gives back what was sealed", async () => {
