@@ -10,7 +10,7 @@ const canvasContextStub = (canvas: HTMLCanvasElement): CanvasRenderingContext2D 
     },
   }) as unknown as CanvasRenderingContext2D;
 
-// The Worker tests run in plain Node, which has no canvas to stub.
+// The server tests run in plain Node, which has no canvas to stub.
 if (typeof HTMLCanvasElement !== "undefined") {
   HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
     return canvasContextStub(this);

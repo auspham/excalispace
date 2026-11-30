@@ -4,7 +4,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".wrangler", "worker-configuration.d.ts"] },
+  { ignores: ["dist", ".netlify"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -72,7 +72,7 @@ export default tseslint.config(
           patterns: [
             {
               group: ["**/src/**"],
-              message: "The Worker and the Netlify function must not import app code.",
+              message: "The server and the Netlify function must not import app code.",
             },
           ],
         },

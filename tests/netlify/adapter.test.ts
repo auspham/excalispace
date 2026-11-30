@@ -18,7 +18,7 @@ const without =
 afterEach(() => vi.restoreAllMocks());
 
 describe("reading the settings from the environment", () => {
-  it("takes the four variables the Worker needs", () => {
+  it("takes the four variables the server needs", () => {
     expect(serverEnvFrom(read)).toEqual(vars);
   });
 
@@ -35,14 +35,10 @@ describe("reading the settings from the environment", () => {
     expect(serverEnvFrom(without("SESSION_SECRET"))).toBeNull();
     expect(serverEnvFrom((name) => (name === "SESSION_SECRET" ? "" : vars[name]))).toBeNull();
   });
-
-  it("has no static files of its own, since Netlify serves those", () => {
-    expect(serverEnvFrom(read)).not.toHaveProperty("ASSETS");
-  });
 });
 
 describe("answering requests as a function", () => {
-  it("serves the same routes as the Cloudflare Worker", async () => {
+  it("serves the API routes", async () => {
     const response = await handleNetlify(new Request(`${ORIGIN}/api/config`), read);
     expect(await response.json()).toEqual({ appSlug: "excalispace" });
   });

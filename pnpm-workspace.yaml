@@ -1,3 +1,5 @@
 allowBuilds:
   esbuild: true
-  workerd: true
+  # Not needed: netlify-cli's script only sets up shell completion, and unix-dgram is an optional native logger.
+  netlify-cli: false
+  unix-dgram: false

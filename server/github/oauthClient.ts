@@ -3,7 +3,7 @@ import type { Context } from "../env";
 
 const TOKEN_URL = "https://github.com/login/oauth/access_token";
 const USER_URL = "https://api.github.com/user";
-/** GitHub rejects API requests that carry no User-Agent, and Workers do not send one by default. */
+/** GitHub rejects API requests that carry no User-Agent, so every request names the app. */
 const USER_AGENT = "excalispace";
 
 /** Tokens from GitHub, with their expiry as times rather than lifetimes. */

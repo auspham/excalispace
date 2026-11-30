@@ -17,7 +17,7 @@ const envSchema = z.object({
 });
 
 /**
- * The Worker's settings, read from the environment. Null when `SESSION_SECRET` is missing: cookies
+ * The server's settings, read from the environment. Null when `SESSION_SECRET` is missing: cookies
  * would then be encrypted with an empty secret, which protects nothing, so nothing may run.
  */
 export function serverEnvFrom(read: EnvReader): ServerEnv | null {
@@ -30,7 +30,7 @@ export function serverEnvFrom(read: EnvReader): ServerEnv | null {
   return env.SESSION_SECRET ? env : null;
 }
 
-/** Answers a request the way the Cloudflare Worker does, for hosts that run it as a function. */
+/** Answers a request to the API, reading the settings from the environment first. */
 export async function handleNetlify(request: Request, read: EnvReader): Promise<Response> {
   const env = serverEnvFrom(read);
   if (!env) return failure("not_configured", 500);

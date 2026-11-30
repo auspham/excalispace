@@ -10,7 +10,6 @@ export const env: ServerEnv = {
   GITHUB_CLIENT_SECRET: "client-secret",
   GITHUB_APP_SLUG: "excalispace-app",
   SESSION_SECRET: "a-long-random-test-secret",
-  ASSETS: { fetch: async () => new Response("asset") },
 };
 
 export type FetchStub = (url: string, init?: RequestInit) => Response | Promise<Response>;

@@ -1,6 +1,6 @@
 [build]
   command = "pnpm run build"
-  publish = "dist/client"
+  publish = "dist"
   functions = "netlify/functions"
 
 [build.environment]
@@ -12,7 +12,7 @@
 
 # Local development: the site comes from Vite, and /api/* from the function, on one address.
 [dev]
-  command = "pnpm run dev"
+  command = "pnpm run dev:site"
   targetPort = 5173
   framework = "#custom"
 

@@ -1,4 +1,3 @@
-import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -60,12 +59,11 @@ export default defineConfig({
           },
         ],
         // Navigations are answered with the app shell, except the sign-in routes, which must go to
-        // the Worker: GitHub redirects the browser there.
+        // the server: GitHub redirects the browser there.
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
       },
     }),
-    cloudflare(),
   ],
 });

@@ -17,7 +17,7 @@ export function InstallPanel() {
         description={
           installUrl
             ? STEPS
-            : "The app's name is missing. Set GITHUB_APP_SLUG (the last part of github.com/apps/...) in .dev.vars, or as a Worker secret in production, then restart."
+            : "The app's name is missing. Set GITHUB_APP_SLUG (the last part of github.com/apps/...) in .env locally, or in the Netlify site's environment variables in production, then restart."
         }
       >
         {installUrl && (

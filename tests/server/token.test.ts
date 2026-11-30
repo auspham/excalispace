@@ -112,12 +112,10 @@ describe("logout and routing", () => {
     expect((await handleLogout(contextFor(request))).status).toBe(403);
   });
 
-  it("answers unknown API paths with a JSON 404 and serves other paths from the site", async () => {
+  it("answers unknown API paths and every other path with a 404, since Netlify serves the site", async () => {
     const missing = await route(contextFor(new Request(`${ORIGIN}/api/nope`)));
     expect(missing.status).toBe(404);
-    expect(
-      await route(contextFor(new Request(`${ORIGIN}/d/123`))).then((response) => response.text()),
-    ).toBe("asset");
+    expect((await route(contextFor(new Request(`${ORIGIN}/d/123`)))).status).toBe(404);
   });
 
   it("tells the page which GitHub App to link to", async () => {
