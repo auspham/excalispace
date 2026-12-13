@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Excalispace</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#fbfaf8" />
+    <meta name="apple-mobile-web-app-title" content="Excalispace" />
+    <script>
+      (function () {
+        try {
+          var settings = JSON.parse(localStorage.getItem("excalispace:settings") || "null");
+          var app = settings && settings.app;
+          if (app !== "light" && app !== "dark") app = "system";
+          var dark =
+            app === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : app === "dark";
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+          document
+            .querySelector('meta[name="theme-color"]')
+            .setAttribute("content", dark ? "#0e0e11" : "#fbfaf8");
+          document.documentElement.dataset.uiSize = (settings && settings.uiSize) || "default";
+        } catch (error) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+    <script>
+      window.EXCALIDRAW_ASSET_PATH = "/";
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

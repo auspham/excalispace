@@ -1,0 +1,24 @@
+[build]
+  command = "pnpm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # Netlify refuses to build when the value of a secret variable appears in the code. These two
+  # are public (the app's name in its GitHub address, and its OAuth client id), and a short name
+  # such as the slug naturally appears in code. The real secrets stay scanned.
+  SECRETS_SCAN_OMIT_KEYS = "GITHUB_APP_SLUG,GITHUB_CLIENT_ID"
+
+# Local development: the site comes from Vite, and /api/* from the function, on one address.
+[dev]
+  command = "pnpm run dev:site"
+  targetPort = 5173
+  framework = "#custom"
+
+# Single page app: every other path gets the app, which routes it. The function answers /api/*
+# first, through its own path setting.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

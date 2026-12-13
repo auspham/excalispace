@@ -1,0 +1,129 @@
+.guide-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The shared button style leaves the browser's link underline on anchors. */
+.guide-row-actions a.button,
+.guide-body a.button {
+  text-decoration: none;
+}
+
+.guide-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+
+.guide-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.guide-step[data-status="current"] .guide-number {
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.guide-step[data-status="done"] .guide-number {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  box-shadow: none;
+}
+
+.guide-body {
+  flex: 1;
+  min-width: 200px;
+}
+
+.guide-title {
+  margin: 3px 0 4px;
+  font-size: 0.9375rem;
+}
+
+.guide-status {
+  margin-left: 6px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.guide-step[data-status="current"] .guide-status {
+  color: var(--accent);
+}
+
+.guide-picture {
+  flex: none;
+  width: 200px;
+  max-width: 100%;
+  font-size: 11px;
+  fill: var(--text);
+}
+
+.guide-step[data-status="upcoming"] .guide-picture {
+  opacity: 0.55;
+}
+
+.pic-card {
+  fill: var(--surface-2);
+  stroke: var(--border-strong);
+}
+
+.pic-field {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+}
+
+.pic-selected {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+
+.pic-radio-on {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+
+.pic-button {
+  fill: var(--accent);
+}
+
+.pic-button-text {
+  font-weight: 600;
+  fill: var(--accent-ink);
+}
+
+.pic-strong {
+  font-weight: 600;
+}
+
+.pic-muted,
+.pic-person {
+  fill: var(--muted);
+}
+
+.pic-bar {
+  fill: var(--border-strong);
+}
